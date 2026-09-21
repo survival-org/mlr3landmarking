@@ -1,3 +1,7 @@
+#' Random-effect PipeOp
+#'
+#' Adds subject-level random effects as features. See `mlr_pipeops$get("random_effect")`.
+#' @export
 PipeOpRandomEffect <- R6::R6Class(
   "PipeOpRandomEffect",
   inherit = mlr3pipelines::PipeOp,

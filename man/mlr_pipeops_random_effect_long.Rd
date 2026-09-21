@@ -47,10 +47,10 @@ numeric columns are auto-detected (excluding \code{long_id_col} and \code{long_t
 \section{Input and Output Channels}{
 
 \describe{
-\item{Input}{\code{"task"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link{TaskSurv}}.\cr
+\item{Input}{\code{"task"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.\cr
 \code{"long"}: a longitudinal table of class \code{"Long"} containing \code{long_id_col}, \code{long_time_col}, and the
 columns in \code{feature_cols}.}
-\item{Output}{\code{"output"}: the input task augmented with random-effect features (a \code{\link{TaskSurv}}).}
+\item{Output}{\code{"output"}: the input task augmented with random-effect features (a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}).}
 }
 }
 
@@ -111,45 +111,47 @@ out[[1]]  # augmented TaskSurv
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-PipeOpRandomEffectLong-new}{\code{PipeOpRandomEffectLong$new()}}
-\item \href{#method-PipeOpRandomEffectLong-clone}{\code{PipeOpRandomEffectLong$clone()}}
+  \itemize{
+    \item \href{#method-PipeOpRandomEffectLong-initialize}{\code{PipeOpRandomEffectLong$new()}}
+    \item \href{#method-PipeOpRandomEffectLong-clone}{\code{PipeOpRandomEffectLong$clone()}}
+  }
 }
-}
-\if{html}{\out{
-<details open><summary>Inherited methods</summary>
+\if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="help"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-help'><code>mlr3pipelines::PipeOp$help()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="help"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-help'><code>mlr3pipelines::PipeOp$help()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
 </ul>
-</details>
-}}
+</details>}}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-PipeOpRandomEffectLong-new"></a>}}
-\if{latex}{\out{\hypertarget{method-PipeOpRandomEffectLong-new}{}}}
-\subsection{Method \code{new()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PipeOpRandomEffectLong$new(id = "proba.random_effect_long")}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-PipeOpRandomEffectLong-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-PipeOpRandomEffectLong-initialize}{}}}
+\subsection{\code{PipeOpRandomEffectLong$new()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeOpRandomEffectLong$new(id = "proba.random_effect_long")}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-PipeOpRandomEffectLong-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-PipeOpRandomEffectLong-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PipeOpRandomEffectLong$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{PipeOpRandomEffectLong$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeOpRandomEffectLong$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

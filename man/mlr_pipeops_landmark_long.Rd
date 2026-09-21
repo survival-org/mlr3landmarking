@@ -47,8 +47,8 @@ numeric columns are auto-detected (excluding id/time columns).}
 \section{Input and Output Channels}{
 
 \describe{
-\item{Input}{\code{"input"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link{TaskSurv}}.}
-\item{Output}{\code{"task"}: a rebased \code{\link{TaskSurv}}.\cr
+\item{Input}{\code{"input"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.}
+\item{Output}{\code{"task"}: a rebased \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.\cr
 \code{"long"}: a filtered \code{data.table} with class \code{"Long"} containing columns
 \code{long_id_col}, \code{long_time_col}, and \code{long_features}, ordered by id and time.}
 }
@@ -97,45 +97,47 @@ out$long  # filtered longitudinal table (class "Long")
 }
 \section{Methods}{
 \subsection{Public methods}{
-\itemize{
-\item \href{#method-PipeOpLandmarkLong-new}{\code{PipeOpLandmarkLong$new()}}
-\item \href{#method-PipeOpLandmarkLong-clone}{\code{PipeOpLandmarkLong$clone()}}
+  \itemize{
+    \item \href{#method-PipeOpLandmarkLong-initialize}{\code{PipeOpLandmarkLong$new()}}
+    \item \href{#method-PipeOpLandmarkLong-clone}{\code{PipeOpLandmarkLong$clone()}}
+  }
 }
-}
-\if{html}{\out{
-<details open><summary>Inherited methods</summary>
+\if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="help"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-help'><code>mlr3pipelines::PipeOp$help()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
-<li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="help"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-help'><code>mlr3pipelines::PipeOp$help()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="predict"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-predict'><code>mlr3pipelines::PipeOp$predict()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="print"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-print'><code>mlr3pipelines::PipeOp$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="mlr3pipelines" data-topic="PipeOp" data-id="train"><a href='../../mlr3pipelines/html/PipeOp.html#method-PipeOp-train'><code>mlr3pipelines::PipeOp$train()</code></a></span></li>
 </ul>
-</details>
-}}
+</details>}}
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-PipeOpLandmarkLong-new"></a>}}
-\if{latex}{\out{\hypertarget{method-PipeOpLandmarkLong-new}{}}}
-\subsection{Method \code{new()}}{
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PipeOpLandmarkLong$new(id = "proba.landmark_long")}\if{html}{\out{</div>}}
+\if{html}{\out{<a id="method-PipeOpLandmarkLong-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-PipeOpLandmarkLong-initialize}{}}}
+\subsection{\code{PipeOpLandmarkLong$new()}}{
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeOpLandmarkLong$new(id = "proba.landmark_long")}
+    \if{html}{\out{</div>}}
+  }
 }
 
-}
 \if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-PipeOpLandmarkLong-clone"></a>}}
 \if{latex}{\out{\hypertarget{method-PipeOpLandmarkLong-clone}{}}}
-\subsection{Method \code{clone()}}{
-The objects of this class are cloneable with this method.
-\subsection{Usage}{
-\if{html}{\out{<div class="r">}}\preformatted{PipeOpLandmarkLong$clone(deep = FALSE)}\if{html}{\out{</div>}}
+\subsection{\code{PipeOpLandmarkLong$clone()}}{
+  The objects of this class are cloneable with this method.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeOpLandmarkLong$clone(deep = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{deep}}{Whether to make a deep clone.}
+    }
+    \if{html}{\out{</div>}}
+  }
 }
 
-\subsection{Arguments}{
-\if{html}{\out{<div class="arguments">}}
-\describe{
-\item{\code{deep}}{Whether to make a deep clone.}
-}
-\if{html}{\out{</div>}}
-}
-}
 }

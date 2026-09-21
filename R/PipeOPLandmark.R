@@ -1,3 +1,7 @@
+#' Landmarking PipeOp
+#'
+#' Cuts a survival task at a landmark time. See `mlr_pipeops$get("landmark")`.
+#' @export
 PipeOpLandmark <- R6::R6Class(
   "PipeOpLandmark",
   inherit = mlr3pipelines::PipeOp,

@@ -97,6 +97,7 @@
 #' out <- pop$train(list(task, long))
 #' out[[1]]  # augmented TaskSurv
 
+#' @export
 PipeOpRandomEffectLong <- R6::R6Class(
   "PipeOpRandomEffectLong",
   inherit = mlr3pipelines::PipeOp,

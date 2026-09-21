@@ -87,6 +87,7 @@
 #' out$long  # filtered longitudinal table (class "Long")
 
 
+#' @export
 PipeOpLandmarkLong <- R6::R6Class(
   "PipeOpLandmarkLong",
   inherit = mlr3pipelines::PipeOp,

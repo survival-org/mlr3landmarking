@@ -107,6 +107,7 @@
 #' pipeline$train(task)
 
 
+#' @export
 pipeline_landmark_randomeffects_surv = function(
     learner,
     long,

@@ -1,0 +1,53 @@
+Package: mlr3landmarking
+Title: Landmarking and Random-Effect Pipeline Operators for 'mlr3proba'
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Leo", "Pitzer", , "leo.pitzer@campus.lmu.de", role = c("aut")),
+    person("Rudolf", "Schwaab", , "rudolf.schwaab@gmail.com", role = "aut",
+           comment = "Original implementation of the landmarking and random-effect PipeOps"),
+    person("Andreas", "Bender", , "bender.at.R@gmail.com", role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0001-5628-8611"))
+  )
+Description: Extends the 'mlr3proba' survival ecosystem with dynamic
+    prediction by landmarking. Provides pipeline operators that cut a
+    survival task at a landmark time, summarise longitudinal (functional)
+    covariate histories up to that time, and add subject-level random
+    effects estimated from those histories, together with a ready-made
+    pipeline that combines both steps into a graph learner.
+License: LGPL-3
+URL: https://github.com/survival-org/mlr3landmarking
+BugReports: https://github.com/survival-org/mlr3landmarking/issues
+Depends:
+    mlr3 (>= 1.2.0),
+    R (>= 4.1.0)
+Imports:
+    checkmate,
+    data.table,
+    lme4,
+    mlr3fda,
+    mlr3misc (>= 0.19.0),
+    mlr3pipelines (>= 0.7.0),
+    mlr3proba (>= 0.8.0),
+    paradox (>= 1.0.0),
+    R6,
+    stats,
+    tf
+Suggests:
+    knitr,
+    mlr3learners,
+    pencal,
+    rmarkdown,
+    survival,
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0
+Collate:
+    'aaa.R'
+    'PipeOPLandmark.R'
+    'PipeOPLandmarkLong.R'
+    'PipeOpRandomEffect.R'
+    'PipeOpRandomEffectLong.R'
+    'pipeline_landmark_re.R'
+    'zzz.R'
