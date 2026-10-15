@@ -45,6 +45,7 @@ Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.0
 Collate:
     'aaa.R'
+    'helpers.R'
     'PipeOPLandmark.R'
     'PipeOPLandmarkLong.R'
     'PipeOpRandomEffect.R'
