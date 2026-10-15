@@ -30,7 +30,7 @@ PipeOpRandomEffect <- R6::R6Class(
       dt_re <- prep$dt_re
 
       for (nm in fun_cols) {
-        tab <- private$.tfd_tab(prep$dt_fun, nm)
+        tab <- private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         private$.check_ids(prep$task_ids, tab, nm)
 
         mod <- lme4::lmer(value ~ arg + (1 + arg | id), data = tab)
@@ -70,7 +70,7 @@ PipeOpRandomEffect <- R6::R6Class(
       dt_re <- prep$dt_re
 
       for (nm in fun_cols) {
-        tab <- private$.tfd_tab(prep$dt_fun, nm)
+        tab <- private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         private$.check_ids(prep$task_ids, tab, nm)
 
         feats <- private$.prc_predict_feats(st$params[[nm]], tab, id_col)
@@ -94,6 +94,7 @@ PipeOpRandomEffect <- R6::R6Class(
       dt_keep <- data.table::as.data.table(task$data(cols = keep_cols))
 
       id_orig <- dt_keep[[id_col]]
+      id_by_row <- as.character(id_orig)
       dt_keep[, (id_col) := as.character(get(id_col))]
       task_ids <- unique(dt_keep[[id_col]])
 
@@ -104,12 +105,14 @@ PipeOpRandomEffect <- R6::R6Class(
         dt_fun   = dt_fun,
         dt_keep  = dt_keep,
         id_orig  = id_orig,
+        id_by_row = id_by_row,
         task_ids = task_ids,
         dt_re    = dt_re
       )
     },
-    .tfd_tab = function(dt_fun, nm) {
+    .tfd_tab = function(dt_fun, nm, id_by_row) {
       x <- dt_fun[[nm]]
+      names(x) <- id_by_row
       tab <- as.data.frame(x, unnest = TRUE)
       stats::na.omit(tab)
     },
