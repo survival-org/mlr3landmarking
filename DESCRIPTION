@@ -51,4 +51,5 @@ Collate:
     'PipeOpRandomEffect.R'
     'PipeOpRandomEffectLong.R'
     'pipeline_landmark_re.R'
+    'pipeline_landmark_re_tfd.R'
     'zzz.R'
