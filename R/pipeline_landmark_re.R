@@ -60,6 +60,12 @@
 #' @param re_features (`character`)\cr
 #'   Longitudinal feature columns modeled by the random-effects step. If `NULL`, numeric columns are
 #'   auto-detected by `po("random_effect_long")`. Default: `NULL`.
+#' @param ops (`list`)\cr
+#'   Optional list of [`mlr3pipelines::PipeOp`] objects inserted after
+#'   `random_effect_long` and before the survival learner.
+#'   The operators are connected in the order supplied and must accept a `Task`
+#'   through an `"input"` channel and return a `Task` through an `"output"` channel.
+#'   Defaults to `list()`, which adds no extra steps.
 #' @param graph_learner (`logical(1)`)\cr
 #'   If `TRUE`, wrap the graph in a `GraphLearner` using `create_grlrn()`. Default: `FALSE`.
 #'
@@ -118,6 +124,7 @@ pipeline_landmark_randomeffects_surv = function(
     drop_empty    = TRUE,
     long_features = NULL,
     re_features   = NULL,
+    ops           = list(),
     graph_learner = FALSE
 ) {
   assert_learner(learner, task_type = "surv")
@@ -144,10 +151,41 @@ pipeline_landmark_randomeffects_surv = function(
   gr <- Graph$new()$
     add_pipeop(po_lm)$
     add_pipeop(po_re)$
-    add_pipeop(po_lr)$
-    add_edge(po_lm$id, po_re$id, src_channel = "task",   dst_channel = "task")$
-    add_edge(po_lm$id, po_re$id, src_channel = "long",   dst_channel = "long")$
-    add_edge(po_re$id, po_lr$id, src_channel = "output", dst_channel = "input")
+    add_edge(
+     po_lm$id, po_re$id,
+     src_channel = "task",
+     dst_channel = "task"
+    )$
+    add_edge(
+     po_lm$id, po_re$id,
+     src_channel = "long",
+     dst_channel = "long"
+    )
+  
+  previous <- po_re
+  
+  #check if optional pipe operators are given as a list and are actual PipeOp
+  checkmate::assert_list(ops)
+  for (op in ops) {
+    checkmate::assert_r6(op, classes = "PipeOp")
+  }
+  
+  for (op in ops) {
+    gr$add_pipeop(op)
+    gr$add_edge(
+      previous$id, op$id,
+      src_channel = "output",
+      dst_channel = "input"
+    )
+    previous <- op
+  }
+  
+  gr$add_pipeop(po_lr)
+  gr$add_edge(
+    previous$id, po_lr$id,
+    src_channel = "output",
+    dst_channel = "input"
+  )
 
   create_grlrn(gr, graph_learner)
 }
