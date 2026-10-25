@@ -16,6 +16,10 @@
 #'   before the learner is applied. Default: `NULL`.
 #' @param drop_empty (`logical(1)`)
 #'   Whether to drop empty observations during landmarking. Default: `TRUE`.
+#' @param min_points (`integer(1)`)
+#'   Minimum number of valid, non-missing measurements per TFD feature
+#'   required up to and including the landmark time. Used to determine
+#'   which subjects are dropped when `drop_empty = TRUE`. Default: `1`.
 #' @param ops (`list`)
 #'   Optional list of additional task-to-task PipeOps inserted after the
 #'   summary operator, or after removal of functional data features when
@@ -31,6 +35,7 @@ pipeline_landmark_randomeffects_surv_tfd = function(
     landmark_time = 0,
     summary_op = NULL,
     drop_empty    = TRUE,
+    min_points = 1L,
     ops = list(),
     graph_learner = FALSE
 ){
@@ -41,6 +46,7 @@ pipeline_landmark_randomeffects_surv_tfd = function(
     "landmark",
     landmark_time = landmark_time,
     drop_empty = drop_empty,
+    min_points = min_points,
     process_tfd = !is.null(summary_op)
   )
   

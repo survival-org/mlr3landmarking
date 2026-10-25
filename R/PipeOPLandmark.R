@@ -14,7 +14,8 @@ PipeOpLandmark <- R6::R6Class(
           landmark_time = paradox::p_dbl(lower = 0, tags = c("train", "predict")),
           strict        = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
           drop_empty    = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
-          process_tfd = paradox::p_lgl(init = TRUE, tags = c("train", "predict"))
+          process_tfd = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
+          min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))
         ),
         input  = data.table::data.table(name = "input",  train = "Task", predict = "Task"),
         output = data.table::data.table(name = "output", train = "Task", predict = "Task"),
@@ -128,8 +129,11 @@ PipeOpLandmark <- R6::R6Class(
         }
         # ----------------------------------------
 
-        ids_with_data <- unique(as.character(tab$id))
-        ids_keep_fun  <- intersect(ids_keep_fun, ids_with_data)
+        min_points <- self$param_set$values$min_points
+        counts <- table(as.character(tab$id))
+        ids_with_data <- names(counts[counts >= min_points])
+        ids_keep_fun <- intersect(ids_keep_fun, ids_with_data)
+        
         tabs_trunc[[nm]] <- tab
       }
 

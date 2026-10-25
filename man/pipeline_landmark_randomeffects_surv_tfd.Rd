@@ -9,6 +9,7 @@ pipeline_landmark_randomeffects_surv_tfd(
   landmark_time = 0,
   summary_op = NULL,
   drop_empty = TRUE,
+  min_points = 1L,
   ops = list(),
   graph_learner = FALSE
 )
@@ -27,6 +28,11 @@ before the learner is applied. Default: \code{NULL}.}
 
 \item{drop_empty}{(\code{logical(1)})
 Whether to drop empty observations during landmarking. Default: \code{TRUE}.}
+
+\item{min_points}{(\code{integer(1)})
+Minimum number of valid, non-missing measurements per TFD feature
+required up to and including the landmark time. Used to determine
+which subjects are dropped when \code{drop_empty = TRUE}. Default: \code{1}.}
 
 \item{ops}{(\code{list})
 Optional list of additional task-to-task PipeOps inserted after the
