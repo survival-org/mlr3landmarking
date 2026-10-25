@@ -59,9 +59,7 @@
 #' }
 #'
 #' @section Internals:
-#' The PipeOp requires that every subject present in the task has at least one non-missing longitudinal
-#' observation for each selected feature; otherwise it errors. Longitudinal rows with missing id, time,
-#' or feature values are dropped per feature.
+#' to be written
 #'
 #' @examples
 #' library(mlr3)
@@ -109,7 +107,8 @@ PipeOpRandomEffectLong <- R6::R6Class(
         param_set = paradox::ps(
           long_id_col    = paradox::p_uty(init = "id",      tags = c("train","predict")),
           long_time_col  = paradox::p_uty(init = "fuptime", tags = c("train","predict")),
-          feature_cols   = paradox::p_uty(tags = c("train","predict"))
+          feature_cols   = paradox::p_uty(tags = c("train","predict")),
+          min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))
         ),
         # Two inputs: TaskSurv + Long
         input = data.table::data.table(
@@ -138,6 +137,7 @@ PipeOpRandomEffectLong <- R6::R6Class(
       pv <- self$param_set$values
       checkmate::assert_string(pv$long_id_col)
       checkmate::assert_string(pv$long_time_col)
+      min_points <- pv$min_points
 
       id_col    <- private$.get_id_col(task)
       feat_cols <- private$.get_feature_cols(long, pv$long_id_col, pv$long_time_col, pv$feature_cols)
@@ -153,13 +153,27 @@ PipeOpRandomEffectLong <- R6::R6Class(
 
       for (nm in feat_cols) {
         tab <- private$.mk_tab(long, pv$long_id_col, pv$long_time_col, nm)
-        private$.assert_all_task_ids_have_data(task_ids, tab, nm)
-
-        mod <- lme4::lmer(value ~ arg + (1 + arg | id), data = tab)
-
+        
+        counts <- tab[, .N, by = "id"]
+        eligible_ids <- counts[N >= min_points, id]
+        tab_fit <- tab[id %in% eligible_ids]
+        
+        if (!length(eligible_ids)) {
+          stop(sprintf(
+            "Feature '%s' has no subject with at least %d valid measurements.",
+            nm,
+            min_points
+          ), call. = FALSE)
+        }
+        
+        mod <- lme4::lmer(value ~ arg + (1 + arg | id), data = tab_fit)
+        
         feats <- private$.ranefs_to_dt(mod, id_col, nm)
+        
+        # dt_re already contains every task ID.
+        # The join leaves NA effects for IDs that did not meet min_points.
         dt_re <- feats[dt_re, on = id_col]
-
+        
         params[[nm]] <- private$.extract_lmm_params(mod)
       }
 
@@ -170,7 +184,8 @@ PipeOpRandomEffectLong <- R6::R6Class(
         feature_cols  = feat_cols,
         id_col        = id_col,
         long_id_col   = pv$long_id_col,
-        long_time_col = pv$long_time_col
+        long_time_col = pv$long_time_col,
+        min_points    = min_points
       )
       list(new_task)
     },
@@ -179,8 +194,10 @@ PipeOpRandomEffectLong <- R6::R6Class(
       task <- inputs[[1L]]
       long <- inputs[[2L]]
       long <- data.table::as.data.table(long)
+      
       st   <- self$state
       if (is.null(st$params)) stop("PipeOpRandomEffectLong was not trained.")
+      min_points <- st$min_points
 
       id_col    <- st$id_col
       feat_cols <- st$feature_cols
@@ -195,18 +212,38 @@ PipeOpRandomEffectLong <- R6::R6Class(
 
       for (nm in feat_cols) {
         tab <- private$.mk_tab(long, st$long_id_col, st$long_time_col, nm)
-        private$.assert_all_task_ids_have_data(task_ids, tab, nm)
-
-        feats <- private$.prc_predict_feats(st$params[[nm]], tab, id_col)
-
-        re_cols <- sprintf("%s_%s", nm, c("random_intercept", "random_slope"))
+        
+        counts <- tab[, .N, by = "id"]
+        eligible_ids <- counts[N >= min_points, id]
+        tab_predict <- tab[id %in% eligible_ids]
+        
+        if (length(eligible_ids)) {
+          feats <- private$.prc_predict_feats(
+            st$params[[nm]],
+            tab_predict,
+            id_col
+          )
+        } else {
+          feats <- data.table::data.table(
+            id = character(),
+            random_intercept = numeric(),
+            random_slope = numeric()
+          )
+          data.table::setnames(feats, "id", id_col)
+        }
+        
+        re_cols <- sprintf(
+          "%s_%s",
+          nm,
+          c("random_intercept", "random_slope")
+        )
         data.table::setnames(
           feats,
           old = c("random_intercept", "random_slope"),
-          new = re_cols,
-          skip_absent = FALSE
+          new = re_cols
         )
-
+        
+        # Keeps every task ID; unmatched effects remain NA.
         dt_re <- feats[dt_re, on = id_col]
       }
 
@@ -224,7 +261,6 @@ PipeOpRandomEffectLong <- R6::R6Class(
         value = as.numeric(long[[feature_name]])
       )
       tab <- tab[!is.na(id) & !is.na(arg) & !is.na(value)]
-      if (nrow(tab) == 0L) stop(sprintf("After dropping NAs, no rows remain for '%s'.", feature_name))
       tab
     },
 

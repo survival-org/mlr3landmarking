@@ -153,6 +153,11 @@ pipeline_landmark_randomeffects_surv = function(
     
     .assert_long_summary_op(summary_op)
     
+    summary_op <- summary_op$clone(deep = TRUE)
+    if ("min_points" %in% summary_op$param_set$ids()) {
+      summary_op$param_set$values$min_points <- min_points
+    }
+    
     po_lm <- po(
       "landmark_long",
       landmark_time = landmark_time,

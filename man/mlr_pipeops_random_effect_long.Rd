@@ -67,9 +67,7 @@ Stores the following values during training for reuse at predict-time:
 
 \section{Internals}{
 
-The PipeOp requires that every subject present in the task has at least one non-missing longitudinal
-observation for each selected feature; otherwise it errors. Longitudinal rows with missing id, time,
-or feature values are dropped per feature.
+to be written
 }
 
 \examples{
