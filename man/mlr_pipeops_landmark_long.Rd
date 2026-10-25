@@ -61,24 +61,24 @@ library(mlr3pipelines)
 library(data.table)
 
 # Example survival task
-dt <- data.table(
+dt = data.table(
   id = 1:5,
   x1 = rnorm(5),
   time = c(10, 8, 12, 3, 20),
   status = c(1, 0, 1, 1, 0)
 )
-task <- TaskSurv$new("toy", backend = dt, time = "time", event = "status")
-task$col_roles$group <- "id"
+task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
+task$col_roles$group = "id"
 
 # Example long table (multiple rows per id)
-long <- data.table(
+long = data.table(
   id = rep(1:5, each = 3),
   fuptime = rep(c(1, 4, 7), times = 5),
   biomarker = rnorm(15),
   lab = rnorm(15)
 )
 
-pop <- po("landmark_long",
+pop = po("landmark_long",
   landmark_time = 5,
   long = long,
   long_id_col = "id",
@@ -88,7 +88,7 @@ pop <- po("landmark_long",
   drop_empty = TRUE
 )
 
-out <- pop$train(list(task))
+out = pop$train(list(task))
 out$task  # rebased TaskSurv
 out$long  # filtered longitudinal table (class "Long")
 }

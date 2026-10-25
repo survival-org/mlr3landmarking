@@ -143,34 +143,31 @@ PipeOpLandmark = R6::R6Class(
         if (nrow(dt) == 0L) stop("No subjects have pre-landmark data.")
       }
 
-      # 4) Rebuild tfd columns
+      # 4) Rebuild TFD columns, preserving one entry per task ID.
       ord_ids = as.character(dt[[idcol]])
-
+      
       for (nm in fun_cols) {
         tab = tabs_trunc[[nm]]
         tab$id = as.character(tab$id)
-
-        # Filter to survivors
-        tab = tab[tab$id %in% ord_ids, , drop = FALSE]
-
-        # Order by ID then Arg to ensure clean reconstruction
-        tab = tab[order(match(tab$id, ord_ids), tab$arg), , drop = FALSE]
-
-        # Rebuild
-        col = tf::tfd(tab, id = "id", arg = "arg", value = "value")
-
-        # Align names strictly
-        # tf::tfd might return names in the order of 'tab', which we just sorted to match 'ord_ids'
-        # But we double check with match()
-        nms = names(col)
-        if (is.null(nms)) nms = unique(tab$id)
-
-        idx = match(ord_ids, nms)
-        if (anyNA(idx)) stop("Internal Error: Mismatch between Data ID and TFD ID during reconstruction")
-
-        col = col[idx]
-        names(col) = ord_ids # Force names
-
+        
+        curve_list = lapply(ord_ids, function(subject_id) {
+          obs = tab[
+            tab$id == subject_id,
+            c("arg", "value"),
+            drop = FALSE
+          ]
+          
+          if (nrow(obs) == 0L) {
+            NULL
+          } else {
+            obs
+          }
+        })
+        
+        names(curve_list) = ord_ids
+        col = tf::tfd(curve_list)
+        names(col) = ord_ids
+        
         dt[[nm]] = col
       }
 

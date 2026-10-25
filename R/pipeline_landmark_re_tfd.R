@@ -58,6 +58,11 @@ pipeline_landmark_randomeffects_surv_tfd = function(
   if (!is.null(summary_op)) {
     .assert_task_to_task_op(summary_op)
     
+    summary_op = summary_op$clone(deep = TRUE)
+    if ("min_points" %in% summary_op$param_set$ids()) {
+      summary_op$param_set$values$min_points = min_points
+    }
+    
     # Pass the landmarked task to the summary operator.
     gr$add_pipeop(summary_op)
     gr$add_edge(

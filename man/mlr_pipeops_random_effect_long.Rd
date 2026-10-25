@@ -77,31 +77,31 @@ library(mlr3pipelines)
 library(data.table)
 
 # Example survival task
-dt <- data.table(
+dt = data.table(
   id = 1:5,
   x1 = rnorm(5),
   time = c(10, 8, 12, 3, 20),
   status = c(1, 0, 1, 1, 0)
 )
-task <- TaskSurv$new("toy", backend = dt, time = "time", event = "status")
-task$col_roles$group <- "id"
+task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
+task$col_roles$group = "id"
 
 # Example long table
-long <- data.table(
+long = data.table(
   id = rep(1:5, each = 4),
   fuptime = rep(c(1, 3, 6, 9), times = 5),
   biomarker = rnorm(20),
   lab = rnorm(20)
 )
-class(long) <- c("Long", class(long))
+class(long) = c("Long", class(long))
 
-pop <- po("random_effect_long",
+pop = po("random_effect_long",
   long_id_col = "id",
   long_time_col = "fuptime",
   feature_cols = c("biomarker", "lab")
 )
 
-out <- pop$train(list(task, long))
+out = pop$train(list(task, long))
 out[[1]]  # augmented TaskSurv
 }
 \section{Super class}{

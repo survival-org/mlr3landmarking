@@ -110,18 +110,18 @@ library(data.table)
 set.seed(1)
 
 # toy TaskSurv (50 subjects)
-dt <- data.table(
+dt = data.table(
   id     = 1:50,
   x1     = rnorm(50),
   time   = rexp(50, rate = 0.1),
   status = rbinom(50, 1, 0.6)
 )
 
-task <- TaskSurv$new("toy", backend = dt, time = "time", event = "status")
-task$col_roles$group <- "id"
+task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
+task$col_roles$group = "id"
 
 # toy longitudinal table (5 measurements per subject)
-long <- data.table(
+long = data.table(
   id        = rep(1:50, each = 5),
   fuptime   = rep(seq(0, 8, length.out = 5), times = 50),
   biomarker = rnorm(50 * 5),
@@ -129,7 +129,7 @@ long <- data.table(
 )
 
 # Instantiate the registered pipeline (GraphLearner)
-pipeline <- ppl(
+pipeline = ppl(
   "landmark_randomeffects_surv",
   learner       = lrn("surv.coxph", predict_type = "distr"),
   long          = long,

@@ -9,6 +9,9 @@ PipeOpRandomEffect = R6::R6Class(
     initialize = function(id = "proba.random_effect") {
       super$initialize(
         id = id,
+        param_set = paradox::ps(
+          min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))
+        ),
         input  = data.table::data.table(name = "input",  train = "Task", predict = "Task"),
         output = data.table::data.table(name = "output", train = "Task", predict = "Task"),
         packages = c("mlr3", "mlr3proba", "lme4", "data.table")
@@ -19,72 +22,129 @@ PipeOpRandomEffect = R6::R6Class(
     .train = function(inputs) {
       task = inputs[[1L]]
       id_col = private$.get_id_col(task)
-
+      
+      pv = self$param_set$values
+      min_points = pv$min_points
+      
       fun_cols = private$.tfd_cols(task)
-      if (length(fun_cols) == 0L) stop("No functional (tfd_*) columns found.")
-
+      if (length(fun_cols) == 0L) {
+        stop("No functional (tfd_*) columns found.")
+      }
+      
       prep = private$.prep_tables(task, id_col, fun_cols)
-
       params = setNames(vector("list", length(fun_cols)), fun_cols)
-
       dt_re = prep$dt_re
-
+      
       for (nm in fun_cols) {
         tab = private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
+        
+        # IDs outside the task are an error.
+        # Missing IDs are allowed because they may have too few measurements.
         private$.check_ids(prep$task_ids, tab, nm)
-
-        mod = lme4::lmer(value ~ arg + (1 + arg | id), data = tab)
-
+        
+        counts = table(as.character(tab$id))
+        eligible_ids = names(counts[counts >= min_points])
+        
+        tab_fit = tab[
+          as.character(tab$id) %in% eligible_ids,
+          ,
+          drop = FALSE
+        ]
+        
+        if (!length(eligible_ids)) {
+          stop(sprintf(
+            "Feature '%s' has no subject with at least %d valid measurements.",
+            nm,
+            min_points
+          ), call. = FALSE)
+        }
+        
+        mod = lme4::lmer(
+          value ~ arg + (1 + arg | id),
+          data = tab_fit
+        )
+        
         feats = private$.extract_train_feats(mod, id_col)
-        dt_re = private$.join_feats(dt_re, feats, id_col, nm, context = "train")
-
+        
+    
+        dt_re = private$.join_feats(dt_re, feats, id_col, nm)
+        
         params[[nm]] = private$.extract_lmm_params(mod)
       }
-
+      
       new_task = private$.finalize_task(
-        task   = task,
-        dt_re  = dt_re,
+        task = task,
+        dt_re = dt_re,
         dt_keep = prep$dt_keep,
         id_col = id_col,
         id_orig = prep$id_orig
       )
-
+      
       self$state = list(
-        params   = params,
+        params = params,
         fun_cols = fun_cols,
-        id_col   = id_col
+        id_col = id_col,
+        min_points = min_points
       )
+      
       list(new_task)
     },
 
     .predict = function(inputs) {
       task = inputs[[1L]]
       st = self$state
-
-      fun_cols = st$fun_cols
-      if (length(fun_cols) == 0L) return(list(task))
-
+      
+      if (is.null(st$params)) {
+        stop("PipeOpRandomEffect was not trained.")
+      }
+      
+      min_points = st$min_points
       id_col = st$id_col
+      fun_cols = st$fun_cols
+      
       prep = private$.prep_tables(task, id_col, fun_cols)
-
       dt_re = prep$dt_re
-
+      
       for (nm in fun_cols) {
         tab = private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         private$.check_ids(prep$task_ids, tab, nm)
-
-        feats = private$.prc_predict_feats(st$params[[nm]], tab, id_col)
-        dt_re = private$.join_feats(dt_re, feats, id_col, nm, context = "predict")
+        
+        counts = table(as.character(tab$id))
+        eligible_ids = names(counts[counts >= min_points])
+        
+        tab_predict = tab[
+          as.character(tab$id) %in% eligible_ids,
+          ,
+          drop = FALSE
+        ]
+        
+        if (length(eligible_ids)) {
+          feats = private$.prc_predict_feats(
+            st$params[[nm]],
+            tab_predict,
+            id_col
+          )
+        } else {
+          # No ID meets min_points; effects remain NA for all subjects.
+          feats = data.table::data.table(
+            id = character(),
+            random_intercept = numeric(),
+            random_slope = numeric()
+          )
+          data.table::setnames(feats, "id", id_col)
+        }
+        
+        dt_re = private$.join_feats(dt_re, feats, id_col, nm)
       }
-
+      
       new_task = private$.finalize_task(
-        task   = task,
-        dt_re  = dt_re,
+        task = task,
+        dt_re = dt_re,
         dt_keep = prep$dt_keep,
         id_col = id_col,
         id_orig = prep$id_orig
       )
-
+      
       list(new_task)
     },
     .prep_tables = function(task, id_col, fun_cols) {
@@ -118,23 +178,17 @@ PipeOpRandomEffect = R6::R6Class(
     },
     .check_ids = function(task_ids, tab, nm) {
       tab_ids = unique(as.character(tab$id))
-
-      missing_ids = setdiff(task_ids, tab_ids)
-      if (length(missing_ids)) {
-        stop(sprintf(
-          "'%s': no observations after na.omit for %d subject(s), e.g. %s",
-          nm, length(missing_ids), paste(head(missing_ids, 5), collapse = ", ")
-        ))
-      }
-
-      extra_ids = setdiff(tab_ids, task_ids)
+      extra_ids = setdiff(tab_ids, as.character(task_ids))
+      
       if (length(extra_ids)) {
         stop(sprintf(
           "'%s': found %d id(s) in tfd not present in task, e.g. %s",
-          nm, length(extra_ids), paste(head(extra_ids, 5), collapse = ", ")
+          nm,
+          length(extra_ids),
+          paste(head(extra_ids, 5), collapse = ", ")
         ))
       }
-
+      
       invisible(TRUE)
     },
     .extract_train_feats = function(mod, id_col) {
@@ -192,7 +246,6 @@ PipeOpRandomEffect = R6::R6Class(
       }
 
       dt_re = feats[dt_re, on = id_col]
-      private$.assert_all_ids_present(dt_re, id_col, re_cols, context = paste0(context, "/", nm))
       dt_re
     },
     .finalize_task = function(task, dt_re, dt_keep, id_col, id_orig) {
@@ -219,18 +272,6 @@ PipeOpRandomEffect = R6::R6Class(
     .tfd_cols = function(task, types = c("tfd_irreg", "tfd_reg")) {
       ft = task$feature_types
       ft[type %in% types, id]
-    },
-    .assert_all_ids_present = function(dt, id_col, new_cols, context = "") {
-      miss = dt[Reduce(`|`, lapply(new_cols, function(cc) is.na(get(cc)))), get(id_col)]
-      if (length(miss)) {
-        stop(sprintf(
-          "%sMissing random-effect features for %d id(s), e.g.: %s",
-          if (nzchar(context)) paste0(context, ": ") else "",
-          length(unique(miss)),
-          paste(head(unique(miss), 5), collapse = ", ")
-        ))
-      }
-      invisible(TRUE)
     },
     .get_id_col = function(task) {
       id_col = task$col_roles$group
