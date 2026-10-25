@@ -10,8 +10,8 @@ test_that("PipeOpRandomEffect train and predict match on same data", {
 
   # create task
   data(pbc2data)
-  baseline <- pbc2data$baselineInfo
-  long <- pbc2data$longitudinalInfo
+  baseline = pbc2data$baselineInfo
+  long = pbc2data$longitudinalInfo
 
   # create backend data.table with tfd() longitudinal features
   pbc2_backend = data.table(
@@ -30,13 +30,13 @@ test_that("PipeOpRandomEffect train and predict match on same data", {
   )
 
   # remove any rows with missing baseline / functional entries
-  pbc2_backend <- stats::na.omit(pbc2_backend)
+  pbc2_backend = stats::na.omit(pbc2_backend)
 
   # to keep the test fast work on a subset
-  pbc2_backend <- pbc2_backend[1:100, ]
+  pbc2_backend = pbc2_backend[1:100, ]
 
-  backend <- mlr3::as_data_backend(pbc2_backend)
-  task    <- mlr3proba::TaskSurv$new(
+  backend = mlr3::as_data_backend(pbc2_backend)
+  task    = mlr3proba::TaskSurv$new(
     id      = "pbc2",
     backend = backend,
     time    = "time",
@@ -47,13 +47,13 @@ test_that("PipeOpRandomEffect train and predict match on same data", {
 
   # Train and predict with PipeOpRandomEffect on the SAME task
 
-  po_fre <- mlr3pipelines::po("random_effect")
+  po_fre = mlr3pipelines::po("random_effect")
 
-  task_train <- po_fre$train(list(task))[[1L]]
-  task_pred  <- po_fre$predict(list(task))[[1L]]
+  task_train = po_fre$train(list(task))[[1L]]
+  task_pred  = po_fre$predict(list(task))[[1L]]
 
-  dt_train <- task_train$data()
-  dt_pred  <- task_pred$data()
+  dt_train = task_train$data()
+  dt_pred  = task_pred$data()
 
   # Should match
   expect_identical(names(dt_train), names(dt_pred))

@@ -2,7 +2,7 @@
 #'
 #' Adds subject-level random effects as features. See `mlr_pipeops$get("random_effect")`.
 #' @export
-PipeOpRandomEffect <- R6::R6Class(
+PipeOpRandomEffect = R6::R6Class(
   "PipeOpRandomEffect",
   inherit = mlr3pipelines::PipeOp,
   public = list(
@@ -17,31 +17,31 @@ PipeOpRandomEffect <- R6::R6Class(
   ),
   private = list(
     .train = function(inputs) {
-      task <- inputs[[1L]]
-      id_col <- private$.get_id_col(task)
+      task = inputs[[1L]]
+      id_col = private$.get_id_col(task)
 
-      fun_cols <- private$.tfd_cols(task)
+      fun_cols = private$.tfd_cols(task)
       if (length(fun_cols) == 0L) stop("No functional (tfd_*) columns found.")
 
-      prep <- private$.prep_tables(task, id_col, fun_cols)
+      prep = private$.prep_tables(task, id_col, fun_cols)
 
-      params <- setNames(vector("list", length(fun_cols)), fun_cols)
+      params = setNames(vector("list", length(fun_cols)), fun_cols)
 
-      dt_re <- prep$dt_re
+      dt_re = prep$dt_re
 
       for (nm in fun_cols) {
-        tab <- private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
+        tab = private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         private$.check_ids(prep$task_ids, tab, nm)
 
-        mod <- lme4::lmer(value ~ arg + (1 + arg | id), data = tab)
+        mod = lme4::lmer(value ~ arg + (1 + arg | id), data = tab)
 
-        feats <- private$.extract_train_feats(mod, id_col)
-        dt_re <- private$.join_feats(dt_re, feats, id_col, nm, context = "train")
+        feats = private$.extract_train_feats(mod, id_col)
+        dt_re = private$.join_feats(dt_re, feats, id_col, nm, context = "train")
 
-        params[[nm]] <- private$.extract_lmm_params(mod)
+        params[[nm]] = private$.extract_lmm_params(mod)
       }
 
-      new_task <- private$.finalize_task(
+      new_task = private$.finalize_task(
         task   = task,
         dt_re  = dt_re,
         dt_keep = prep$dt_keep,
@@ -49,7 +49,7 @@ PipeOpRandomEffect <- R6::R6Class(
         id_orig = prep$id_orig
       )
 
-      self$state <- list(
+      self$state = list(
         params   = params,
         fun_cols = fun_cols,
         id_col   = id_col
@@ -58,26 +58,26 @@ PipeOpRandomEffect <- R6::R6Class(
     },
 
     .predict = function(inputs) {
-      task <- inputs[[1L]]
-      st <- self$state
+      task = inputs[[1L]]
+      st = self$state
 
-      fun_cols <- st$fun_cols
+      fun_cols = st$fun_cols
       if (length(fun_cols) == 0L) return(list(task))
 
-      id_col <- st$id_col
-      prep <- private$.prep_tables(task, id_col, fun_cols)
+      id_col = st$id_col
+      prep = private$.prep_tables(task, id_col, fun_cols)
 
-      dt_re <- prep$dt_re
+      dt_re = prep$dt_re
 
       for (nm in fun_cols) {
-        tab <- private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
+        tab = private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         private$.check_ids(prep$task_ids, tab, nm)
 
-        feats <- private$.prc_predict_feats(st$params[[nm]], tab, id_col)
-        dt_re <- private$.join_feats(dt_re, feats, id_col, nm, context = "predict")
+        feats = private$.prc_predict_feats(st$params[[nm]], tab, id_col)
+        dt_re = private$.join_feats(dt_re, feats, id_col, nm, context = "predict")
       }
 
-      new_task <- private$.finalize_task(
+      new_task = private$.finalize_task(
         task   = task,
         dt_re  = dt_re,
         dt_keep = prep$dt_keep,
@@ -88,18 +88,18 @@ PipeOpRandomEffect <- R6::R6Class(
       list(new_task)
     },
     .prep_tables = function(task, id_col, fun_cols) {
-      dt_fun <- task$data(cols = fun_cols)
+      dt_fun = task$data(cols = fun_cols)
 
-      keep_cols <- unique(c(id_col, setdiff(task$feature_names, fun_cols), task$target_names))
-      dt_keep <- data.table::as.data.table(task$data(cols = keep_cols))
+      keep_cols = unique(c(id_col, setdiff(task$feature_names, fun_cols), task$target_names))
+      dt_keep = data.table::as.data.table(task$data(cols = keep_cols))
 
-      id_orig <- dt_keep[[id_col]]
-      id_by_row <- as.character(id_orig)
+      id_orig = dt_keep[[id_col]]
+      id_by_row = as.character(id_orig)
       dt_keep[, (id_col) := as.character(get(id_col))]
-      task_ids <- unique(dt_keep[[id_col]])
+      task_ids = unique(dt_keep[[id_col]])
 
       # unique ids only -> prevents cartesian explosion if task ever has repeated ids
-      dt_re <- unique(dt_keep[, ..id_col])
+      dt_re = unique(dt_keep[, ..id_col])
 
       list(
         dt_fun   = dt_fun,
@@ -111,15 +111,15 @@ PipeOpRandomEffect <- R6::R6Class(
       )
     },
     .tfd_tab = function(dt_fun, nm, id_by_row) {
-      x <- dt_fun[[nm]]
-      names(x) <- id_by_row
-      tab <- as.data.frame(x, unnest = TRUE)
+      x = dt_fun[[nm]]
+      names(x) = id_by_row
+      tab = as.data.frame(x, unnest = TRUE)
       stats::na.omit(tab)
     },
     .check_ids = function(task_ids, tab, nm) {
-      tab_ids <- unique(as.character(tab$id))
+      tab_ids = unique(as.character(tab$id))
 
-      missing_ids <- setdiff(task_ids, tab_ids)
+      missing_ids = setdiff(task_ids, tab_ids)
       if (length(missing_ids)) {
         stop(sprintf(
           "'%s': no observations after na.omit for %d subject(s), e.g. %s",
@@ -127,7 +127,7 @@ PipeOpRandomEffect <- R6::R6Class(
         ))
       }
 
-      extra_ids <- setdiff(tab_ids, task_ids)
+      extra_ids = setdiff(tab_ids, task_ids)
       if (length(extra_ids)) {
         stop(sprintf(
           "'%s': found %d id(s) in tfd not present in task, e.g. %s",
@@ -148,40 +148,40 @@ PipeOpRandomEffect <- R6::R6Class(
       )
     },
     .prc_predict_feats = function(params, tab, id_col) {
-      beta <- params$beta
-      D <- params$D
-      sigma2 <- params$sigma2
+      beta = params$beta
+      D = params$D
+      sigma2 = params$sigma2
 
-      ids <- unique(as.character(tab$id))
+      ids = unique(as.character(tab$id))
 
-      u_hat <- matrix(
+      u_hat = matrix(
         NA_real_, nrow = length(ids), ncol = 2L,
         dimnames = list(ids, c("random_intercept", "random_slope"))
       )
 
       for (j in seq_along(ids)) {
-        id_j <- ids[j]
-        dat_j <- tab[as.character(tab$id) == id_j, ]
+        id_j = ids[j]
+        dat_j = tab[as.character(tab$id) == id_j, ]
 
-        y <- dat_j$value
-        arg <- dat_j$arg
+        y = dat_j$value
+        arg = dat_j$arg
 
-        X <- cbind(1, arg)
-        Z <- X
-        residual <- y - X %*% beta
-        V <- Z %*% D %*% t(Z) + sigma2 * diag(nrow(Z))
+        X = cbind(1, arg)
+        Z = X
+        residual = y - X %*% beta
+        V = Z %*% D %*% t(Z) + sigma2 * diag(nrow(Z))
 
-        u_hat[j, ] <- as.numeric(D %*% t(Z) %*% solve(V, residual))
+        u_hat[j, ] = as.numeric(D %*% t(Z) %*% solve(V, residual))
       }
 
-      feats <- data.table::as.data.table(u_hat)
+      feats = data.table::as.data.table(u_hat)
       feats[, (id_col) := rownames(u_hat)]
       feats
     },
     .join_feats = function(dt_re, feats, id_col, nm, context = "") {
       feats[, (id_col) := as.character(get(id_col))]
 
-      re_cols <- sprintf("%s_%s", nm, c("random_intercept", "random_slope"))
+      re_cols = sprintf("%s_%s", nm, c("random_intercept", "random_slope"))
 
 
       # i don't think this is necessary anymore
@@ -191,20 +191,20 @@ PipeOpRandomEffect <- R6::R6Class(
         data.table::setnames(feats, c("random_intercept", "random_slope"), re_cols)
       }
 
-      dt_re <- feats[dt_re, on = id_col]
+      dt_re = feats[dt_re, on = id_col]
       private$.assert_all_ids_present(dt_re, id_col, re_cols, context = paste0(context, "/", nm))
       dt_re
     },
     .finalize_task = function(task, dt_re, dt_keep, id_col, id_orig) {
-      dt_new <- dt_re[dt_keep, on = id_col]
+      dt_new = dt_re[dt_keep, on = id_col]
       stopifnot(nrow(dt_new) == task$nrow)
 
       if (is.factor(id_orig)) {
         dt_new[, (id_col) := factor(get(id_col), levels = levels(id_orig))]
       }
 
-      backend <- mlr3::as_data_backend(dt_new)
-      new_task <- mlr3proba::TaskSurv$new(
+      backend = mlr3::as_data_backend(dt_new)
+      new_task = mlr3proba::TaskSurv$new(
         id      = task$id,
         backend = backend,
         time    = task$target_names[1L],
@@ -217,11 +217,11 @@ PipeOpRandomEffect <- R6::R6Class(
       new_task
     },
     .tfd_cols = function(task, types = c("tfd_irreg", "tfd_reg")) {
-      ft <- task$feature_types
+      ft = task$feature_types
       ft[type %in% types, id]
     },
     .assert_all_ids_present = function(dt, id_col, new_cols, context = "") {
-      miss <- dt[Reduce(`|`, lapply(new_cols, function(cc) is.na(get(cc)))), get(id_col)]
+      miss = dt[Reduce(`|`, lapply(new_cols, function(cc) is.na(get(cc)))), get(id_col)]
       if (length(miss)) {
         stop(sprintf(
           "%sMissing random-effect features for %d id(s), e.g.: %s",
@@ -233,7 +233,7 @@ PipeOpRandomEffect <- R6::R6Class(
       invisible(TRUE)
     },
     .get_id_col = function(task) {
-      id_col <- task$col_roles$group
+      id_col = task$col_roles$group
       if (length(id_col) == 0L) stop("No group column set on task.")
       if (length(id_col) != 1L) stop("Need exactly one group column.")
       id_col[[1L]]

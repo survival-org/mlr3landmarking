@@ -81,18 +81,18 @@
 #' set.seed(1)
 #'
 #' # toy TaskSurv (50 subjects)
-#' dt <- data.table(
+#' dt = data.table(
 #'   id     = 1:50,
 #'   x1     = rnorm(50),
 #'   time   = rexp(50, rate = 0.1),
 #'   status = rbinom(50, 1, 0.6)
 #' )
 #'
-#' task <- TaskSurv$new("toy", backend = dt, time = "time", event = "status")
-#' task$col_roles$group <- "id"
+#' task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
+#' task$col_roles$group = "id"
 #'
 #' # toy longitudinal table (5 measurements per subject)
-#' long <- data.table(
+#' long = data.table(
 #'   id        = rep(1:50, each = 5),
 #'   fuptime   = rep(seq(0, 8, length.out = 5), times = 50),
 #'   biomarker = rnorm(50 * 5),
@@ -100,7 +100,7 @@
 #' )
 #'
 #' # Instantiate the registered pipeline (GraphLearner)
-#' pipeline <- ppl(
+#' pipeline = ppl(
 #'   "landmark_randomeffects_surv",
 #'   learner       = lrn("surv.coxph", predict_type = "distr"),
 #'   long          = long,
@@ -133,32 +133,32 @@ pipeline_landmark_randomeffects_surv = function(
   assert_learner(learner, task_type = "surv")
   learner = learner$clone(deep = TRUE)
 
-  po_lr <- po("learner", learner, id = learner$id)
+  po_lr = po("learner", learner, id = learner$id)
   
-  gr <- Graph$new()
+  gr = Graph$new()
   
   if (is.null(summary_op)) {
     # Landmark the survival task without using longitudinal measurements.
-    po_lm <- po(
+    po_lm = po(
       "landmark",
       landmark_time = landmark_time,
       process_tfd = FALSE
     )
     
     gr$add_pipeop(po_lm)
-    previous <- po_lm$id
+    previous = po_lm$id
   } else {
     # A summary operator requires the longitudinal table as a second input.
     checkmate::assert_data_frame(long, null.ok = FALSE)
     
     .assert_long_summary_op(summary_op)
     
-    summary_op <- summary_op$clone(deep = TRUE)
+    summary_op = summary_op$clone(deep = TRUE)
     if ("min_points" %in% summary_op$param_set$ids()) {
-      summary_op$param_set$values$min_points <- min_points
+      summary_op$param_set$values$min_points = min_points
     }
     
-    po_lm <- po(
+    po_lm = po(
       "landmark_long",
       landmark_time = landmark_time,
       long = long,
@@ -184,7 +184,7 @@ pipeline_landmark_randomeffects_surv = function(
       dst_channel = "long"
     )
     
-    previous <- summary_op$id
+    previous = summary_op$id
   }
   
   #check if optional pipe operators are given as a list and are actual PipeOp
@@ -200,7 +200,7 @@ pipeline_landmark_randomeffects_surv = function(
       src_channel = "output",
       dst_channel = "input"
     )
-    previous <- op$id
+    previous = op$id
   }
   
   gr$add_pipeop(po_lr)
