@@ -1,5 +1,30 @@
 #' @title Survival Pipeline: Landmarking + Random Effects from tfd Data
 #' 
+#' @description
+#' Creates an mlr3pipelines graph, optionally wrapped as a GraphLearner,
+#' that applies landmarking to a survival task containing functional data
+#' and then trains a survival learner. An optional summary operator can
+#' transform the landmarked task before it is passed to the learner.
+#'
+#' @param learner ([`mlr3::Learner`])
+#'   Survival learner to be wrapped. A deep clone is created internally.
+#' @param landmark_time (`numeric(1)`)
+#'   Landmark time passed to the landmarking operator. Default: `0`.
+#' @param summary_op (`mlr3pipelines::PipeOp` or `NULL`)
+#'   Optional task-to-task operator applied after landmarking. If `NULL`,
+#'   functional data features of types `tfd_irreg` and `tfd_reg` are removed
+#'   before the learner is applied. Default: `NULL`.
+#' @param drop_empty (`logical(1)`)
+#'   Whether to drop empty observations during landmarking. Default: `TRUE`.
+#' @param ops (`list`)
+#'   Optional list of additional task-to-task PipeOps inserted after the
+#'   summary operator, or after removal of functional data features when
+#'   `summary_op` is `NULL`, and before the learner. Default: `list()`.
+#' @param graph_learner (`logical(1)`)
+#'   If `TRUE`, wrap the resulting graph in a GraphLearner using
+#'   `create_grlrn()`. Default: `FALSE`.
+#'
+#' @return A Graph or GraphLearner, depending on `graph_learner`.
 #' @export
 pipeline_landmark_randomeffects_surv_tfd = function(
     learner,

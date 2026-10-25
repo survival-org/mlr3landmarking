@@ -7,14 +7,14 @@
 \usage{
 pipeline_landmark_randomeffects_surv(
   learner,
-  long,
+  long = NULL,
   landmark_time = 0,
   long_id_col = "id",
   long_time_col = "fuptime",
   min_points = 1,
   drop_empty = TRUE,
   long_features = NULL,
-  re_features = NULL,
+  summary_op = NULL,
   ops = list(),
   graph_learner = FALSE
 )
@@ -25,7 +25,7 @@ Survival learner to be wrapped (must support task type \code{"surv"}). A deep cl
 
 \item{long}{(\code{data.frame} | \code{data.table})\cr
 Longitudinal table passed to \code{po("landmark_long")}. Must contain \code{long_id_col}, \code{long_time_col},
-and the required feature columns.}
+and the required feature columns. Defaults to 'Null'.}
 
 \item{landmark_time}{(\code{numeric(1)})\cr
 Landmark time \eqn{t_L \ge 0}. Default: \code{0}.}
@@ -48,7 +48,7 @@ Default: \code{TRUE}.}
 Longitudinal feature columns used in the landmarking step. If \code{NULL}, numeric columns are
 auto-detected by \code{po("landmark_long")}. Default: \code{NULL}.}
 
-\item{re_features}{(\code{character})\cr
+\item{summary_op}{(\code{character})\cr
 Longitudinal feature columns modeled by the random-effects step. If \code{NULL}, numeric columns are
 auto-detected by \code{po("random_effect_long")}. Default: \code{NULL}.}
 

@@ -44,7 +44,7 @@
 #'   Survival learner to be wrapped (must support task type `"surv"`). A deep clone is made internally.
 #' @param long (`data.frame` | `data.table`)\cr
 #'   Longitudinal table passed to `po("landmark_long")`. Must contain `long_id_col`, `long_time_col`,
-#'   and the required feature columns.
+#'   and the required feature columns. Defaults to 'Null'.
 #' @param landmark_time (`numeric(1)`)\cr
 #'   Landmark time \eqn{t_L \ge 0}. Default: `0`.
 #' @param long_id_col (`character(1)`)\cr
@@ -60,7 +60,7 @@
 #' @param long_features (`character`)\cr
 #'   Longitudinal feature columns used in the landmarking step. If `NULL`, numeric columns are
 #'   auto-detected by `po("landmark_long")`. Default: `NULL`.
-#' @param re_features (`character`)\cr
+#' @param summary_op (`character`)\cr
 #'   Longitudinal feature columns modeled by the random-effects step. If `NULL`, numeric columns are
 #'   auto-detected by `po("random_effect_long")`. Default: `NULL`.
 #' @param ops (`list`)\cr
