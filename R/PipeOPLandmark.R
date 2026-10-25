@@ -13,7 +13,8 @@ PipeOpLandmark <- R6::R6Class(
         param_set = paradox::ps(
           landmark_time = paradox::p_dbl(lower = 0, tags = c("train", "predict")),
           strict        = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
-          drop_empty    = paradox::p_lgl(init = TRUE, tags = c("train", "predict"))
+          drop_empty    = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
+          process_tfd = paradox::p_lgl(init = TRUE, tags = c("train", "predict"))
         ),
         input  = data.table::data.table(name = "input",  train = "Task", predict = "Task"),
         output = data.table::data.table(name = "output", train = "Task", predict = "Task"),
@@ -51,6 +52,38 @@ PipeOpLandmark <- R6::R6Class(
     },
 
     .landmark_transform = function(task, lm_t, idcol, fun_cols) {
+      process_tfd = self$param_set$values$process_tfd
+      
+      if (!process_tfd) {
+        keep_cols = unique(c(idcol, task$feature_names, task$target_names))
+        dt = data.table::as.data.table(task$data(cols = keep_cols))
+        
+        time_name = task$target_names[1L]
+        event_name = task$target_names[2L]
+        
+        # Nur Personen behalten, die am Landmark-Zeitpunkt noch at risk sind
+        dt = dt[get(time_name) > lm_t]
+        if (nrow(dt) == 0L) {
+          stop("No subjects remain at risk at landmark_time = ", lm_t, ".")
+        }
+        
+        # Überlebenszeit ab dem Landmark-Zeitpunkt ausdrücken
+        dt[, (time_name) := get(time_name) - lm_t]
+        
+        backend = mlr3::as_data_backend(dt)
+        new_task = mlr3proba::TaskSurv$new(
+          id = task$id,
+          backend = backend,
+          time = time_name,
+          event = event_name
+        )
+        new_task$col_roles$group = idcol
+        new_task$col_roles$feature =
+          setdiff(new_task$col_roles$feature, idcol)
+        
+        return(new_task)
+      }
+      
       if (length(fun_cols) == 0L) stop("No functional (tfd_*) columns found.")
 
       drop_empty <- self$param_set$values$drop_empty

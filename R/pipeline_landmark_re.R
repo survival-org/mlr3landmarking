@@ -1,3 +1,6 @@
+#' @importFrom mlr3pipelines Graph
+#' @importFrom mlr3pipelines po
+#' 
 #' @title Survival Pipeline: Landmarking + Random Effects from Longitudinal Data
 #'
 #' @name mlr_graphs_landmark_randomeffects_surv
@@ -116,73 +119,88 @@
 #' @export
 pipeline_landmark_randomeffects_surv = function(
     learner,
-    long,
+    long = NULL,
     landmark_time = 0,
     long_id_col   = "id",
     long_time_col = "fuptime",
     min_points    = 1,
     drop_empty    = TRUE,
     long_features = NULL,
-    re_features   = NULL,
+    summary_op    = NULL,
     ops           = list(),
     graph_learner = FALSE
 ) {
   assert_learner(learner, task_type = "surv")
   learner = learner$clone(deep = TRUE)
 
-  po_lm <- po("landmark_long",
-              landmark_time = landmark_time,
-              long          = long,
-              long_id_col   = long_id_col,
-              long_time_col = long_time_col,
-              min_points    = min_points,
-              drop_empty    = drop_empty,
-              long_features = long_features
-  )
-
-  po_re <- po("random_effect_long",
-              long_id_col   = long_id_col,
-              long_time_col = long_time_col,
-              feature_cols  = re_features
-  )
-
-  po_lr <- po("learner", learner, id = learner$id)  # id == learner$id, like your example
-
-  gr <- Graph$new()$
-    add_pipeop(po_lm)$
-    add_pipeop(po_re)$
-    add_edge(
-     po_lm$id, po_re$id,
-     src_channel = "task",
-     dst_channel = "task"
-    )$
-    add_edge(
-     po_lm$id, po_re$id,
-     src_channel = "long",
-     dst_channel = "long"
-    )
+  po_lr <- po("learner", learner, id = learner$id)
   
-  previous <- po_re
+  gr <- Graph$new()
+  
+  if (is.null(summary_op)) {
+    # Landmark the survival task without using longitudinal measurements.
+    po_lm <- po(
+      "landmark",
+      landmark_time = landmark_time,
+      process_tfd = FALSE
+    )
+    
+    gr$add_pipeop(po_lm)
+    previous <- po_lm$id
+  } else {
+    # A summary operator requires the longitudinal table as a second input.
+    checkmate::assert_data_frame(long, null.ok = FALSE)
+    
+    .assert_long_summary_op(summary_op)
+    
+    po_lm <- po(
+      "landmark_long",
+      landmark_time = landmark_time,
+      long = long,
+      long_id_col = long_id_col,
+      long_time_col = long_time_col,
+      min_points = min_points,
+      drop_empty = drop_empty,
+      long_features = long_features
+    )
+    
+    gr$add_pipeop(po_lm)
+    gr$add_pipeop(summary_op)
+    
+    # Pass the landmarked task and filtered longitudinal table to the summary operator.
+    gr$add_edge(
+      po_lm$id, summary_op$id,
+      src_channel = "task",
+      dst_channel = "task"
+    )
+    gr$add_edge(
+      po_lm$id, summary_op$id,
+      src_channel = "long",
+      dst_channel = "long"
+    )
+    
+    previous <- summary_op$id
+  }
   
   #check if optional pipe operators are given as a list and are actual PipeOp
   checkmate::assert_list(ops)
   for (op in ops) {
-    checkmate::assert_r6(op, classes = "PipeOp")
+    .assert_task_to_task_op(op)
   }
   
   for (op in ops) {
     gr$add_pipeop(op)
     gr$add_edge(
-      previous$id, op$id,
+      previous, op$id,
       src_channel = "output",
       dst_channel = "input"
     )
-    previous <- op
+    previous <- op$id
   }
   
   gr$add_pipeop(po_lr)
   gr$add_edge(
-    previous$id, po_lr$id,
+    previous, po_lr$id,
     src_channel = "output",
     dst_channel = "input"
   )

@@ -15,6 +15,7 @@ pipeline_landmark_randomeffects_surv(
   drop_empty = TRUE,
   long_features = NULL,
   re_features = NULL,
+  ops = list(),
   graph_learner = FALSE
 )
 }
@@ -50,6 +51,13 @@ auto-detected by \code{po("landmark_long")}. Default: \code{NULL}.}
 \item{re_features}{(\code{character})\cr
 Longitudinal feature columns modeled by the random-effects step. If \code{NULL}, numeric columns are
 auto-detected by \code{po("random_effect_long")}. Default: \code{NULL}.}
+
+\item{ops}{(\code{list})\cr
+Optional list of \code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} objects inserted after
+\code{random_effect_long} and before the survival learner.
+The operators are connected in the order supplied and must accept a \code{Task}
+through an \code{"input"} channel and return a \code{Task} through an \code{"output"} channel.
+Defaults to \code{list()}, which adds no extra steps.}
 
 \item{graph_learner}{(\code{logical(1)})\cr
 If \code{TRUE}, wrap the graph in a \code{GraphLearner} using \code{create_grlrn()}. Default: \code{FALSE}.}
