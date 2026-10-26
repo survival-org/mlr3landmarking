@@ -27,4 +27,3 @@ register_mlr3pipelines = function() {
   mlr_graphs = utils::getFromNamespace("mlr_graphs", ns = "mlr3pipelines")
   mlr3misc::iwalk(as.list(mlr3landmarking_graphs), function(obj, name) mlr_graphs$add(name, obj)) # nolint
 }
-

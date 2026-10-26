@@ -9,6 +9,7 @@ export(pipeline_landmark_randomeffects_surv_tfd)
 import(checkmate)
 import(data.table)
 import(mlr3)
+import(mlr3fda)
 import(mlr3misc)
 importFrom(R6,R6Class)
 importFrom(mlr3pipelines,

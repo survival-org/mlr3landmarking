@@ -1,63 +1,188 @@
-test_that("PipeOpRandomEffect train and predict match on same data", {
-  # required packages
-  library(mlr3)
-  library(mlr3fda)
-  library(mlr3proba)
-  library(mlr3pipelines)
-  library(data.table)
-  library(pencal)
-  library(tf)
-
-  # actual task creation
-  data(pbc2data)
-  baseline = pbc2data$baselineInfo
-  long = pbc2data$longitudinalInfo
+library(testthat)
+library(mlr3)
+library(mlr3proba)
+library(mlr3pipelines)
+library(data.table)
 
 
-  # dt for the backend (serChol does not work (maybe because of NAs))
-  pbc2_backend = data.table(
-    subject_id = baseline$id,
-    time = baseline$time,
-    event = baseline$event,
-    baselineAge = baseline$baselineAge,
-    sex = baseline$sex,
-    treatment = baseline$treatment
+make_random_effect_long_case = function() {
+  set.seed(1)
+  
+  ids = 1:24
+  times = 0:4
+  
+  baseline = data.table(
+    id = ids,
+    time = 8 + ids / 2,
+    event = rep(c(0, 1), length.out = length(ids)),
+    baselineAge = 40 + ids
   )
+  
+  long = CJ(id = ids, fuptime = times)
+  
+  intercept_a = rnorm(length(ids), sd = 1.5)
+  slope_a = rnorm(length(ids), sd = 0.35)
+  intercept_b = rnorm(length(ids), sd = 1.2)
+  slope_b = rnorm(length(ids), sd = 0.25)
+  
+  long[, marker_a :=
+         3 + intercept_a[id] + (0.4 + slope_a[id]) * fuptime +
+         rnorm(.N, sd = 0.3)
+  ]
+  
+  long[, marker_b :=
+         6 + intercept_b[id] + (0.2 + slope_b[id]) * fuptime +
+         rnorm(.N, sd = 0.3)
+  ]
+  
+  # Subject 24 has fewer than two valid marker_a measurements.
+  long[id == 24 & fuptime > 0, marker_a := NA_real_]
+  
+  task = TaskSurv$new(
+    id = "toy_random_effect_long",
+    backend = baseline,
+    time = "time",
+    event = "event"
+  )
+  
+  task$col_roles$group = "id"
+  task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+  
+  class(long) = c("Long", class(long))
+  
+  list(
+    task = task,
+    long = long,
+    features = c("marker_a", "marker_b")
+  )
+}
 
-  b = as_data_backend(pbc2_backend)
-  task = TaskSurv$new("pbc2", b, time = "time", event = "event")
 
-  # make subject_id a group variable (not a feature)
-  task$col_roles$group = "subject_id"
-  task$col_roles$feature = setdiff(task$col_roles$feature, "subject_id")
-
-  data = task$data()
-
-  # make it smaller for debugging
-  size = 10
-  task$filter(1:size)
-  long_small = long[long$id %in% 1:size, ]
-  long_small = subset(long_small, select = -age)
-
-  # Train and predict with PipeOpRandomEffect on the SAME task
-
-  po_re = po(
+make_random_effect_long_op = function(min_points = 2L) {
+  po(
     "random_effect_long",
-    long_id_col   = "id",
-    long_time_col = "fuptime"
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    feature_cols = c("marker_a", "marker_b"),
+    min_points = min_points
   )
-
-  class(long_small) = unique(c("Long", class(long_small)))
-
-  task_train = po_re$train(list(task, long_small))[[1L]]
-  task_pred  = po_re$predict(list(task, long_small))[[1L]]
-
-  dt_train = task_train$data()
-  dt_pred  = task_pred$data()
-
-  # Should match
-  expect_identical(names(dt_train), names(dt_pred))
-  expect_equal(dt_train, dt_pred, tolerance = 1e-6)
+}
 
 
+test_that("PipeOpRandomEffectLong adds effects and preserves task rows", {
+  dat = make_random_effect_long_case()
+  op = make_random_effect_long_op(min_points = 2L)
+  
+  trained = suppressMessages(
+    suppressWarnings(
+      op$train(list(dat$task, dat$long))[[1L]]
+    )
+  )
+  
+  re_cols = unlist(lapply(dat$features, function(feature) {
+    paste0(feature, c("_random_intercept", "_random_slope"))
+  }))
+  
+  expect_equal(trained$nrow, dat$task$nrow)
+  expect_true(all(re_cols %in% trained$feature_names))
+  expect_identical(trained$col_roles$group, "id")
+  expect_setequal(trained$target_names, dat$task$target_names)
+  
+  trained_ids = as.character(trained$data(cols = "id")[["id"]])
+  effects = as.data.frame(trained$data(cols = re_cols))
+  
+  # Subject 24 has too few marker_a points, so both effects are NA.
+  row_24 = trained_ids == "24"
+  
+  expect_true(all(is.na(effects[row_24, c(
+    "marker_a_random_intercept",
+    "marker_a_random_slope"
+  )])))
+  
+  # Subject 24 has enough marker_b points, so those effects are available.
+  expect_true(all(is.finite(as.matrix(
+    effects[row_24, c(
+      "marker_b_random_intercept",
+      "marker_b_random_slope"
+    ), drop = FALSE]
+  ))))
+  
+  # Effects are available for the other subjects.
+  expect_true(all(is.finite(as.matrix(
+    effects[!row_24, , drop = FALSE]
+  ))))
+})
+
+
+test_that("PipeOpRandomEffectLong predicts effects from new long data", {
+  dat = make_random_effect_long_case()
+  op = make_random_effect_long_op(min_points = 2L)
+  
+  trained = suppressMessages(
+    suppressWarnings(
+      op$train(list(dat$task, dat$long))[[1L]]
+    )
+  )
+  
+  predicted = suppressMessages(
+    suppressWarnings(
+      op$predict(list(dat$task, dat$long))[[1L]]
+    )
+  )
+  
+  re_cols = unlist(lapply(dat$features, function(feature) {
+    paste0(feature, c("_random_intercept", "_random_slope"))
+  }))
+  
+  expect_equal(predicted$nrow, dat$task$nrow)
+  expect_equal(
+    as.character(predicted$data(cols = "id")[["id"]]),
+    as.character(trained$data(cols = "id")[["id"]])
+  )
+  expect_true(all(re_cols %in% predicted$feature_names))
+  
+  predicted_ids = as.character(predicted$data(cols = "id")[["id"]])
+  effects = as.data.frame(predicted$data(cols = re_cols))
+  
+  row_24 = predicted_ids == "24"
+  
+  expect_true(all(is.na(effects[row_24, c(
+    "marker_a_random_intercept",
+    "marker_a_random_slope"
+  )])))
+  
+  expect_true(all(is.finite(as.matrix(
+    effects[row_24, c(
+      "marker_b_random_intercept",
+      "marker_b_random_slope"
+    ), drop = FALSE]
+  ))))
+  
+  expect_true(all(is.finite(as.matrix(
+    effects[!row_24, , drop = FALSE]
+  ))))
+})
+
+
+test_that("PipeOpRandomEffectLong errors if no subject meets min_points", {
+  dat = make_random_effect_long_case()
+  op = make_random_effect_long_op(min_points = 6L)
+  
+  expect_error(
+    op$train(list(dat$task, dat$long)),
+    "has no subject with at least 6 valid measurements"
+  )
+})
+
+
+test_that("PipeOpRandomEffectLong errors when the task has no group column", {
+  dat = make_random_effect_long_case()
+  dat$task$col_roles$group = character()
+  
+  op = make_random_effect_long_op()
+  
+  expect_error(
+    op$train(list(dat$task, dat$long)),
+    "No group column set on task"
+  )
 })

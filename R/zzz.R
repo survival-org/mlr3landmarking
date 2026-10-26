@@ -4,6 +4,7 @@
 #' @import mlr3
 #' @importFrom R6 R6Class
 #' @importFrom stats predict
+#' @import mlr3fda
 "_PACKAGE"
 
 # Registration machinery for mlr3 extension packages.
