@@ -150,22 +150,30 @@ PipeOpLandmark = R6::R6Class(
         tab = tabs_trunc[[nm]]
         tab$id = as.character(tab$id)
         
-        curve_list = lapply(ord_ids, function(subject_id) {
-          obs = tab[
-            tab$id == subject_id,
-            c("arg", "value"),
-            drop = FALSE
-          ]
+        curve_values = lapply(ord_ids, function(subject_id) {
+          obs = tab[tab$id == subject_id, , drop = FALSE]
           
           if (nrow(obs) == 0L) {
-            NULL
-          } else {
-            obs
+            return(NULL)
           }
+          
+          as.numeric(obs$value)
         })
         
-        names(curve_list) = ord_ids
-        col = tf::tfd(curve_list)
+        curve_args = lapply(ord_ids, function(subject_id) {
+          obs = tab[tab$id == subject_id, , drop = FALSE]
+          
+          if (nrow(obs) == 0L) {
+            return(numeric(0))
+          }
+          
+          as.numeric(obs$arg)
+        })
+        
+        names(curve_values) = ord_ids
+        names(curve_args) = ord_ids
+        
+        col = tf::tfd(curve_values, arg = curve_args)
         names(col) = ord_ids
         
         dt[[nm]] = col
