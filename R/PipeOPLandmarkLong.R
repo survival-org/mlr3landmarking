@@ -167,7 +167,6 @@ PipeOpLandmarkLong = R6::R6Class(
         long_id_col   = st$long_id_col,
         long_time_col = st$long_time_col
       )
-      class(pv2) = "list"
 
       res = private$.apply_landmark(task, st$id_col, long_full, st$long_features, pv2)
       list(res$task_out, res$long_out)

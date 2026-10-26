@@ -146,7 +146,6 @@ PipeOpRandomEffectLong = R6::R6Class(
       dt_keep   = data.table::as.data.table(task$data(cols = keep_cols))
       id_orig   = dt_keep[[id_col]]
       dt_keep[, (id_col) := as.character(get(id_col))]
-      task_ids  = unique(dt_keep[[id_col]])
 
       dt_re = unique(dt_keep[, ..id_col])
       params = setNames(vector("list", length(feat_cols)), feat_cols)
@@ -206,7 +205,6 @@ PipeOpRandomEffectLong = R6::R6Class(
       dt_keep   = data.table::as.data.table(task$data(cols = keep_cols))
       id_orig   = dt_keep[[id_col]]
       dt_keep[, (id_col) := as.character(get(id_col))]
-      task_ids  = unique(dt_keep[[id_col]])
 
       dt_re = unique(dt_keep[, ..id_col])
 
@@ -262,14 +260,6 @@ PipeOpRandomEffectLong = R6::R6Class(
       )
       tab = tab[!is.na(id) & !is.na(arg) & !is.na(value)]
       tab
-    },
-
-    .assert_all_task_ids_have_data = function(task_ids, tab, nm) {
-      missing = setdiff(task_ids, unique(tab$id))
-      if (length(missing))
-        stop(sprintf("Feature '%s': missing longitudinal data for %d id(s), e.g. %s",
-                     nm, length(missing), paste(head(missing, 5), collapse = ", ")))
-      invisible(TRUE)
     },
 
 

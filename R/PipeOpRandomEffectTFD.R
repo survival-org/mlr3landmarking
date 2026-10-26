@@ -232,7 +232,7 @@ PipeOpRandomEffect = R6::R6Class(
       feats[, (id_col) := rownames(u_hat)]
       feats
     },
-    .join_feats = function(dt_re, feats, id_col, nm, context = "") {
+    .join_feats = function(dt_re, feats, id_col, nm) {
       feats[, (id_col) := as.character(get(id_col))]
 
       re_cols = sprintf("%s_%s", nm, c("random_intercept", "random_slope"))
