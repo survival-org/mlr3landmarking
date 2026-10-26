@@ -3,10 +3,9 @@ library(mlr3)
 library(mlr3proba)
 library(mlr3pipelines)
 library(data.table)
-library(tf)
 
 
-make_pipeline_tfd_task = function() {
+make_pipeline_long_task = function() {
   set.seed(1)
   
   ids = 1:60
@@ -42,37 +41,9 @@ make_pipeline_tfd_task = function() {
   # Subjects 48 and 60 have fewer than two valid marker_a measurements.
   long[id %in% c(48L, 60L) & fuptime > 0, marker_a := NA_real_]
   
-  features = c("marker_a", "marker_b")
-  
-  curves = setNames(
-    lapply(features, function(feature) {
-      tf::tfd(
-        long,
-        id = "id",
-        arg = "fuptime",
-        value = feature
-      )
-    }),
-    features
-  )
-  
-  for (feature in features) {
-    idx = match(as.character(baseline$id), names(curves[[feature]]))
-    stopifnot(!anyNA(idx))
-    
-    curves[[feature]] = curves[[feature]][idx]
-    names(curves[[feature]]) = as.character(baseline$id)
-  }
-  
-  task_data = baseline[, .(id, time, event, baselineAge)]
-  
-  for (feature in features) {
-    task_data[[feature]] = curves[[feature]]
-  }
-  
   task = TaskSurv$new(
-    id = "toy_pipeline_landmark_tfd",
-    backend = task_data,
+    id = "toy_pipeline_landmark_long",
+    backend = baseline,
     time = "time",
     event = "event"
   )
@@ -80,17 +51,22 @@ make_pipeline_tfd_task = function() {
   task$col_roles$group = "id"
   task$col_roles$feature = setdiff(task$col_roles$feature, "id")
   
-  task
+  list(
+    task = task,
+    long = long,
+    features = c("marker_a", "marker_b")
+  )
 }
 
 
-test_that("TFD pipeline without a summary operator trains and predicts on held-out rows", {
-  task = make_pipeline_tfd_task()
+test_that("Long pipeline without a summary operator needs no long table", {
+  dat = make_pipeline_long_task()
   train_rows = 1:48
   test_rows = 49:60
   
-  pipeline = pipeline_landmark_randomeffects_surv_tfd(
+  pipeline = pipeline_landmark_surv_long(
     learner = lrn("surv.coxph"),
+    long = NULL,
     landmark_time = 2,
     summary_op = NULL,
     drop_empty = TRUE,
@@ -102,13 +78,13 @@ test_that("TFD pipeline without a summary operator trains and predicts on held-o
   
   suppressMessages(
     suppressWarnings(
-      pipeline$train(task, row_ids = train_rows)
+      pipeline$train(dat$task, row_ids = train_rows)
     )
   )
   
   prediction = suppressMessages(
     suppressWarnings(
-      pipeline$predict(task, row_ids = test_rows)
+      pipeline$predict(dat$task, row_ids = test_rows)
     )
   )
   
@@ -120,17 +96,26 @@ test_that("TFD pipeline without a summary operator trains and predicts on held-o
 })
 
 
-test_that("TFD pipeline with random effects and imputation trains and predicts", {
-  task = make_pipeline_tfd_task()
+test_that("Long pipeline with random effects and imputation trains and predicts", {
+  dat = make_pipeline_long_task()
   train_rows = 1:48
   test_rows = 49:60
   
-  pipeline = pipeline_landmark_randomeffects_surv_tfd(
+  pipeline = pipeline_landmark_surv_long(
     learner = lrn("surv.coxph"),
+    long = dat$long,
     landmark_time = 2,
-    summary_op = po("random_effect"),
-    drop_empty = FALSE,
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    long_features = dat$features,
+    summary_op = po(
+      "random_effect_long",
+      long_id_col = "id",
+      long_time_col = "fuptime",
+      feature_cols = dat$features
+    ),
     min_points = 2L,
+    drop_empty = FALSE,
     ops = list(
       po("imputemean"),
       po("scale")
@@ -142,13 +127,13 @@ test_that("TFD pipeline with random effects and imputation trains and predicts",
   
   suppressMessages(
     suppressWarnings(
-      pipeline$train(task, row_ids = train_rows)
+      pipeline$train(dat$task, row_ids = train_rows)
     )
   )
   
   prediction = suppressMessages(
     suppressWarnings(
-      pipeline$predict(task, row_ids = test_rows)
+      pipeline$predict(dat$task, row_ids = test_rows)
     )
   )
   
@@ -160,34 +145,43 @@ test_that("TFD pipeline with random effects and imputation trains and predicts",
 })
 
 
-test_that("TFD pipeline with drop_empty TRUE removes subjects below min_points", {
-  task = make_pipeline_tfd_task()
+test_that("Long pipeline with drop_empty TRUE removes subjects below min_points", {
+  dat = make_pipeline_long_task()
   train_rows = 1:48
   test_rows = 49:60
   
-  pipeline = pipeline_landmark_randomeffects_surv_tfd(
+  pipeline = pipeline_landmark_surv_long(
     learner = lrn("surv.coxph"),
+    long = dat$long,
     landmark_time = 2,
-    summary_op = po("random_effect"),
-    drop_empty = TRUE,
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    long_features = dat$features,
+    summary_op = po(
+      "random_effect_long",
+      long_id_col = "id",
+      long_time_col = "fuptime",
+      feature_cols = dat$features
+    ),
     min_points = 2L,
+    drop_empty = TRUE,
     ops = list(po("scale")),
     graph_learner = TRUE
   )
   
   suppressMessages(
     suppressWarnings(
-      pipeline$train(task, row_ids = train_rows)
+      pipeline$train(dat$task, row_ids = train_rows)
     )
   )
   
   prediction = suppressMessages(
     suppressWarnings(
-      pipeline$predict(task, row_ids = test_rows)
+      pipeline$predict(dat$task, row_ids = test_rows)
     )
   )
   
-  # Subject 50 is before the landmark and subject 60 fails min_points.
+  # Subject 50 is before the landmark; subject 60 fails min_points.
   expect_equal(length(prediction$row_ids), length(test_rows) - 2L)
   
   score = prediction$score(msr("surv.cindex"))
@@ -195,9 +189,10 @@ test_that("TFD pipeline with drop_empty TRUE removes subjects below min_points",
 })
 
 
-test_that("TFD pipeline returns a Graph when graph_learner is FALSE", {
-  graph = pipeline_landmark_randomeffects_surv_tfd(
+test_that("Long pipeline returns a Graph when graph_learner is FALSE", {
+  graph = pipeline_landmark_surv_long(
     learner = lrn("surv.coxph"),
+    long = NULL,
     landmark_time = 2,
     summary_op = NULL,
     graph_learner = FALSE
@@ -207,40 +202,58 @@ test_that("TFD pipeline returns a Graph when graph_learner is FALSE", {
 })
 
 
-test_that("TFD pipeline passes min_points to the summary operator", {
-  graph = pipeline_landmark_randomeffects_surv_tfd(
+test_that("Long pipeline passes min_points to the summary operator", {
+  dat = make_pipeline_long_task()
+  
+  graph = pipeline_landmark_surv_long(
     learner = lrn("surv.coxph"),
+    long = dat$long,
     landmark_time = 2,
-    summary_op = po("random_effect", min_points = 1L),
+    long_features = dat$features,
+    summary_op = po(
+      "random_effect_long",
+      feature_cols = dat$features,
+      min_points = 1L
+    ),
     min_points = 2L,
     graph_learner = FALSE
   )
   
   expect_equal(
-    graph$pipeops[["proba.random_effect"]]$param_set$values$min_points,
+    graph$pipeops[["proba.random_effect_long"]]$param_set$values$min_points,
     2L
   )
 })
 
 
-test_that("TFD pipeline rejects summary operators with incompatible channels", {
+test_that("Long pipeline rejects a summary operator with incompatible channels", {
+  dat = make_pipeline_long_task()
+  
   expect_error(
-    pipeline_landmark_randomeffects_surv_tfd(
+    pipeline_landmark_surv_long(
       learner = lrn("surv.coxph"),
+      long = dat$long,
       landmark_time = 2,
-      summary_op = po("random_effect_long")
+      summary_op = po("random_effect")
     ),
-    "must have exactly one 'input' and one 'output' channel"
+    "must have 'task' and 'long' inputs"
   )
 })
 
 
-test_that("TFD pipeline rejects incompatible optional PipeOps", {
+test_that("Long pipeline rejects incompatible optional PipeOps", {
+  dat = make_pipeline_long_task()
+  
   expect_error(
-    pipeline_landmark_randomeffects_surv_tfd(
+    pipeline_landmark_surv_long(
       learner = lrn("surv.coxph"),
+      long = dat$long,
       landmark_time = 2,
-      summary_op = NULL,
+      long_features = dat$features,
+      summary_op = po(
+        "random_effect_long",
+        feature_cols = dat$features
+      ),
       ops = list(po("random_effect_long"))
     ),
     "must have exactly one 'input' and one 'output' channel"

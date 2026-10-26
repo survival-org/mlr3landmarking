@@ -30,7 +30,7 @@
 #'
 #' @return A Graph or GraphLearner, depending on `graph_learner`.
 #' @export
-pipeline_landmark_randomeffects_surv_tfd = function(
+pipeline_landmark_surv_tfd = function(
     learner,
     landmark_time = 0,
     summary_op = NULL,
@@ -116,4 +116,4 @@ pipeline_landmark_randomeffects_surv_tfd = function(
   create_grlrn(gr, graph_learner)
 }
 
-register_graph("landmark_randomeffects_surv_tfd", pipeline_landmark_randomeffects_surv_tfd)
+register_graph("landmark_surv_tfd", pipeline_landmark_surv_tfd)

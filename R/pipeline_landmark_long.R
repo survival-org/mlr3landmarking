@@ -3,8 +3,8 @@
 #' 
 #' @title Survival Pipeline: Landmarking + Random Effects from Longitudinal Data
 #'
-#' @name mlr_graphs_landmark_randomeffects_surv
-#' @aliases pipeline_landmark_randomeffects_surv
+#' @name mlr_graphs_landmark_surv_long
+#' @aliases pipeline_landmark_surv_long
 #' @description
 #' Creates an \pkg{mlr3pipelines} graph / (optionally) a \pkg{mlr3} GraphLearner that:
 #' \enumerate{
@@ -14,7 +14,7 @@
 #'   \item trains/predicts with a provided survival learner.
 #' }
 #'
-#' The pipeline is registered as `"landmark_randomeffects_surv"`.
+#' The pipeline is registered as `"landmark_surv_long"`.
 #'
 #' @details
 #' The pipeline expects survival tasks where the subject identifier is stored as the single group column
@@ -101,7 +101,7 @@
 #'
 #' # Instantiate the registered pipeline (GraphLearner)
 #' pipeline = ppl(
-#'   "landmark_randomeffects_surv",
+#'   "landmark_surv_long",
 #'   learner       = lrn("surv.coxph", predict_type = "distr"),
 #'   long          = long,
 #'   landmark_time = 7,
@@ -117,7 +117,7 @@
 
 
 #' @export
-pipeline_landmark_randomeffects_surv = function(
+pipeline_landmark_surv_long = function(
     learner,
     long = NULL,
     landmark_time = 0,
@@ -214,5 +214,5 @@ pipeline_landmark_randomeffects_surv = function(
 }
 
 
-register_graph("landmark_randomeffects_surv", pipeline_landmark_randomeffects_surv)
+register_graph("landmark_surv_long", pipeline_landmark_surv_long)
 
