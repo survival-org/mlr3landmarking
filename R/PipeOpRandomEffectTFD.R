@@ -1,11 +1,78 @@
-#' Random-effect PipeOp
+#' @title Random-Effects Feature Extraction from Functional Data
 #'
-#' Adds subject-level random effects as features. See `mlr_pipeops$get("random_effect")`.
+#' @name mlr_pipeops_random_effect
+#' @aliases PipeOpRandomEffect
+#' @description
+#' Estimates subject-specific random intercepts and slopes from functional
+#' data features and appends them to a survival task.
+#'
+#' @details
+#' The task must contain at least one feature of type tfd_irreg or tfd_reg and
+#' exactly one subject identifier in task$col_roles$group. For each functional
+#' feature, training fits the mixed model
+#' \deqn{y \sim t + (1 + t \mid id)}
+#' Two numeric task features are created per curve: its random intercept and
+#' random slope. Subjects with fewer than min_points valid observations
+#' receive missing effects. Training stops for a feature when no subject
+#' meets min_points. At prediction time, subject effects are estimated from
+#' the new curves using population parameters learned during training.
+#'
+#' @section Parameters:
+#' \describe{
+#' \item{min_points (integer(1))}{Minimum valid curve observations required
+#' for a subject to receive random effects. Default is 1.}
+#' }
+#'
+#' @param id PipeOp identifier. Defaults to proba.random_effect.
+#'
+#' @section Input and Output Channels:
+#' The input channel input accepts a TaskSurv with one group column and TFD
+#' features. The output channel output returns the task with two random-effect
+#' features for every processed TFD feature.
+#'
+#' @examples
+#' library(mlr3)
+#' library(mlr3proba)
+#' library(mlr3pipelines)
+#' library(mlr3landmarking)
+#' library(data.table)
+#' library(tf)
+#'
+#' set.seed(1)
+#' ids = 1:30
+#' long = data.table(
+#'   id = rep(ids, each = 5),
+#'   fuptime = rep(0:4, times = length(ids))
+#' )
+#' person_intercept = rnorm(length(ids), sd = 0.6)
+#' person_slope = rnorm(length(ids), sd = 0.15)
+#' long[, marker := 2 + 0.1 * fuptime + person_intercept[id] +
+#'   person_slope[id] * fuptime + rnorm(.N, sd = 0.2)]
+#' curves = tf::tfd(long, id = "id", arg = "fuptime", value = "marker")
+#' names(curves) = as.character(ids)
+#'
+#' task_data = data.table(
+#'   id = ids,
+#'   baseline_x = rnorm(length(ids)),
+#'   time = seq(5, 34, length.out = length(ids)),
+#'   status = rep(c(0, 1), length.out = length(ids))
+#' )
+#' task_data[["marker"]] = curves
+#' task = TaskSurv$new("toy_re_tfd", task_data, time = "time", event = "status")
+#' task$col_roles$group = "id"
+#'
+#' op = po("random_effect", min_points = 3L)
+#' task_with_effects = op$train(list(task))[[1L]]
+#' task_with_effects$feature_names
+#' head(task_with_effects$data())
+#'
 #' @export
 PipeOpRandomEffect = R6::R6Class(
   "PipeOpRandomEffect",
   inherit = mlr3pipelines::PipeOp,
   public = list(
+    #' @description Initialize the PipeOp.
+    #' @param id (`character(1)`) Unique identifier of the PipeOp.
     initialize = function(id = "proba.random_effect") {
       super$initialize(
         id = id,

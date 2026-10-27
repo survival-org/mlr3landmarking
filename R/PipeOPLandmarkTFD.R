@@ -1,18 +1,92 @@
-#' Landmarking PipeOp
+#' @title Landmarking of a Survival Task with Functional Data
 #'
-#' Cuts a survival task at a landmark time. See `mlr_pipeops$get("landmark")`.
+#' @name mlr_pipeops_landmark
+#' @aliases PipeOpLandmark
+#' @description
+#' Creates a landmark survival task from a TaskSurv containing functional data
+#' features. Subjects whose observed survival time is not greater than
+#' landmark_time are removed, and remaining survival times are rebased
+#' relative to the landmark.
+#'
+#' When process_tfd is TRUE, tfd_irreg and tfd_reg features are restricted to
+#' observations at or before the landmark and reconstructed in task row order.
+#' When process_tfd is FALSE, functional processing is skipped and task
+#' features are passed through unchanged.
+#'
+#' @details
+#' The task must have exactly one subject identifier in task$col_roles$group.
+#' The first survival target is interpreted as time and the second as event.
+#' With process_tfd = TRUE, min_points is applied feature-wise. If drop_empty
+#' is TRUE, only subjects meeting min_points for every functional feature
+#' remain. If drop_empty is FALSE, subjects remain and empty curves are
+#' represented as missing functional entries.
+#'
+#' @section Parameters:
+#' \describe{
+#' \item{landmark_time (numeric(1))}{Non-negative landmark time. Subjects with
+#' survival time less than or equal to this value are removed.}
+#' \item{drop_empty (logical(1))}{Whether to remove subjects that fail
+#' min_points for any functional feature. Used when process_tfd is TRUE.}
+#' \item{process_tfd (logical(1))}{Whether to truncate and reconstruct TFD
+#' feature columns. If FALSE, only risk-set filtering and survival-time
+#' rebasing are performed.}
+#' \item{min_points (integer(1))}{Minimum valid observations per subject and
+#' functional feature when process_tfd is TRUE.}
+#' \item{strict (logical(1))}{Currently has no effect.}
+#' }
+#'
+#' @param id PipeOp identifier. Defaults to proba.landmark.
+#'
+#' @section Input and Output Channels:
+#' The input channel input accepts a Task. The output channel output returns a
+#' TaskSurv.
+#'
+#' @examples
+#' library(mlr3)
+#' library(mlr3proba)
+#' library(mlr3pipelines)
+#' library(mlr3landmarking)
+#' library(data.table)
+#' library(tf)
+#'
+#' set.seed(1)
+#' ids = 1:20
+#' long = data.table(
+#'   id = rep(ids, each = 4),
+#'   fuptime = rep(0:3, times = length(ids))
+#' )
+#' long[, marker := 2 + id * 0.03 + 0.15 * fuptime + rnorm(.N, sd = 0.1)]
+#' curves = tf::tfd(long, id = "id", arg = "fuptime", value = "marker")
+#' names(curves) = as.character(ids)
+#'
+#' task_data = data.table(
+#'   id = ids,
+#'   baseline_x = rnorm(length(ids)),
+#'   time = seq(5, 24, length.out = length(ids)),
+#'   status = rep(c(0, 1), length.out = length(ids))
+#' )
+#' task_data[["marker"]] = curves
+#' task = TaskSurv$new("toy_tfd", task_data, time = "time", event = "status")
+#' task$col_roles$group = "id"
+#'
+#' op = po("landmark", landmark_time = 2, process_tfd = TRUE,
+#'   min_points = 2L, drop_empty = TRUE)
+#' landmarked_task = op$train(list(task))[[1L]]
+#' landmarked_task$data(rows = 1L, cols = c("time", "marker"))
+#'
 #' @export
 PipeOpLandmark = R6::R6Class(
   "PipeOpLandmark",
   inherit = mlr3pipelines::PipeOp,
 
   public = list(
+    #' @description Initialize the PipeOp.
+    #' @param id (`character(1)`) Unique identifier of the PipeOp.
     initialize = function(id = "proba.landmark") {
       super$initialize(
         id = id,
         param_set = paradox::ps(
           landmark_time = paradox::p_dbl(lower = 0, tags = c("train", "predict")),
-          strict        = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
           drop_empty    = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
           process_tfd = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
           min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))

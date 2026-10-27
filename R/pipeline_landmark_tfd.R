@@ -1,34 +1,97 @@
-#' @title Survival Pipeline: Landmarking + Random Effects from tfd Data
-#' 
+#' @importFrom mlr3pipelines Graph
+#' @importFrom mlr3pipelines po
+#'
+#' @title Landmark Survival Pipeline with Functional Data
+#'
+#' @name mlr_graphs_landmark_surv_tfd
+#' @aliases pipeline_landmark_surv_tfd
 #' @description
-#' Creates an mlr3pipelines graph, optionally wrapped as a GraphLearner,
-#' that applies landmarking to a survival task containing functional data
-#' and then trains a survival learner. An optional summary operator can
-#' transform the landmarked task before it is passed to the learner.
+#' Builds a graph or GraphLearner that applies landmarking to a survival task
+#' containing functional data and optionally summarizes its TFD features
+#' before fitting a survival learner. Random effects are one optional summary
+#' method, supplied by random_effect.
 #'
-#' @param learner ([`mlr3::Learner`])
-#'   Survival learner to be wrapped. A deep clone is created internally.
-#' @param landmark_time (`numeric(1)`)
-#'   Landmark time passed to the landmarking operator. Default: `0`.
-#' @param summary_op (`mlr3pipelines::PipeOp` or `NULL`)
-#'   Optional task-to-task operator applied after landmarking. If `NULL`,
-#'   functional data features of types `tfd_irreg` and `tfd_reg` are removed
-#'   before the learner is applied. Default: `NULL`.
-#' @param drop_empty (`logical(1)`)
-#'   Whether to drop empty observations during landmarking. Default: `TRUE`.
-#' @param min_points (`integer(1)`)
-#'   Minimum number of valid, non-missing measurements per TFD feature
-#'   required up to and including the landmark time. Used to determine
-#'   which subjects are dropped when `drop_empty = TRUE`. Default: `1`.
-#' @param ops (`list`)
-#'   Optional list of additional task-to-task PipeOps inserted after the
-#'   summary operator, or after removal of functional data features when
-#'   `summary_op` is `NULL`, and before the learner. Default: `list()`.
-#' @param graph_learner (`logical(1)`)
-#'   If `TRUE`, wrap the resulting graph in a GraphLearner using
-#'   `create_grlrn()`. Default: `FALSE`.
+#' The graph is registered as landmark_surv_tfd.
 #'
-#' @return A Graph or GraphLearner, depending on `graph_learner`.
+#' @details
+#' The task must be a survival task with exactly one subject identifier in
+#' task$col_roles$group. Subjects with observed survival time less than or
+#' equal to landmark_time are excluded; remaining times are rebased by
+#' subtracting landmark_time.
+#'
+#' If summary_op is NULL, tfd_irreg and tfd_reg features are removed after
+#' landmarking and longitudinal measurement requirements do not affect subject
+#' selection. If summary_op is supplied, curves are truncated at the landmark.
+#' drop_empty and min_points control eligibility. If summary_op has a
+#' min_points parameter, the pipeline sets it to min_points.
+#'
+#' Every operator in ops must accept one Task on input and return one Task on
+#' output. These operators run in order after summary_op, or after TFD-feature
+#' removal when summary_op is NULL.
+#'
+#' @param learner Survival learner supporting task type surv.
+#' @param landmark_time Non-negative landmark time. Default is 0.
+#' @param summary_op Optional task-to-task PipeOp applied after landmarking.
+#' It must accept and return a Task. If NULL, TFD features are removed.
+#' Default is NULL.
+#' @param drop_empty If TRUE, subjects below min_points are removed when TFD
+#' processing is enabled. Has no effect when summary_op is NULL. Default is TRUE.
+#' @param min_points Minimum valid measurements required per subject and TFD
+#' feature up to and including the landmark. Used when summary_op is supplied.
+#' Default is 1.
+#' @param ops List of optional task-to-task PipeOps applied after summary_op
+#' or after TFD-feature removal. Default is list().
+#' @param graph_learner If TRUE, return a GraphLearner; otherwise return a
+#' Graph. Default is FALSE.
+#'
+#' @return A Graph or GraphLearner, depending on graph_learner.
+#'
+#' @examples
+#' library(mlr3)
+#' library(mlr3proba)
+#' library(mlr3pipelines)
+#' library(mlr3landmarking)
+#' library(data.table)
+#' library(tf)
+#'
+#' set.seed(1)
+#' ids = 1:50
+#' long = data.table(
+#'   id = rep(ids, each = 5),
+#'   fuptime = rep(0:4, times = length(ids))
+#' )
+#' person_intercept = rnorm(length(ids), sd = 0.6)
+#' person_slope = rnorm(length(ids), sd = 0.15)
+#' long[, marker := 2 + 0.1 * fuptime + person_intercept[id] +
+#'   person_slope[id] * fuptime + rnorm(.N, sd = 0.2)]
+#' curves = tf::tfd(long, id = "id", arg = "fuptime", value = "marker")
+#' names(curves) = as.character(ids)
+#'
+#' task_data = data.table(
+#'   id = ids,
+#'   baseline_x = rnorm(length(ids)),
+#'   time = runif(length(ids), 5, 15),
+#'   status = rbinom(length(ids), 1, 0.6)
+#' )
+#' task_data[["marker"]] = curves
+#' task = TaskSurv$new("toy_pipeline_tfd", task_data,
+#'   time = "time", event = "status")
+#' task$col_roles$group = "id"
+#'
+#' pipeline = pipeline_landmark_surv_tfd(
+#'   learner = lrn("surv.coxph"),
+#'   landmark_time = 2,
+#'   summary_op = po("random_effect", min_points = 3L),
+#'   min_points = 3L,
+#'   drop_empty = TRUE,
+#'   ops = list(po("scale")),
+#'   graph_learner = TRUE
+#' )
+#' split = partition(task, ratio = 0.8)
+#' pipeline$train(task, row_ids = split$train)
+#' prediction = pipeline$predict(task, row_ids = split$test)
+#' prediction$row_ids
+#'
 #' @export
 pipeline_landmark_surv_tfd = function(
     learner,

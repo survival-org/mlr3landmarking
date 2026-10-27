@@ -3,7 +3,7 @@
 \name{mlr_graphs_landmark_surv_long}
 \alias{mlr_graphs_landmark_surv_long}
 \alias{pipeline_landmark_surv_long}
-\title{Survival Pipeline: Landmarking + Random Effects from Longitudinal Data}
+\title{Landmark Survival Pipeline with Longitudinal Data}
 \usage{
 pipeline_landmark_surv_long(
   learner,
@@ -20,127 +20,107 @@ pipeline_landmark_surv_long(
 )
 }
 \arguments{
-\item{learner}{(\code{\link[mlr3:Learner]{mlr3::Learner}})\cr
-Survival learner to be wrapped (must support task type \code{"surv"}). A deep clone is made internally.}
+\item{learner}{Survival learner supporting task type surv.}
 
-\item{long}{(\code{data.frame} | \code{data.table})\cr
-Longitudinal table passed to \code{po("landmark_long")}. Must contain \code{long_id_col}, \code{long_time_col},
-and the required feature columns. Defaults to 'Null'.}
+\item{long}{Longitudinal data.frame or data.table. Required when summary_op
+is supplied; ignored when summary_op is NULL. Default is NULL.}
 
-\item{landmark_time}{(\code{numeric(1)})\cr
-Landmark time \eqn{t_L \ge 0}. Default: \code{0}.}
+\item{landmark_time}{Non-negative landmark time. Default is 0.}
 
-\item{long_id_col}{(\code{character(1)})\cr
-Subject id column name in \code{long}. Default: \code{"id"}.}
+\item{long_id_col}{Subject identifier column in long. Default is id.}
 
-\item{long_time_col}{(\code{character(1)})\cr
-Measurement time column name in \code{long}. Default: \code{"fuptime"}.}
+\item{long_time_col}{Measurement-time column in long. Default is fuptime.}
 
-\item{min_points}{(\code{integer(1)})\cr
-Minimum number of non-missing measurements per subject and longitudinal feature required by the
-landmarking step. Default: \code{1}.}
+\item{min_points}{Minimum non-missing measurements required per subject
+and feature by the landmark and, when supported, by summary_op. Default is 1.}
 
-\item{drop_empty}{(\code{logical(1)})\cr
-Whether to drop subjects that do not meet \code{min_points} for all landmarked longitudinal features.
-Default: \code{TRUE}.}
+\item{drop_empty}{If TRUE, landmark_long removes subjects failing min_points
+for any selected feature. Default is TRUE.}
 
-\item{long_features}{(\code{character})\cr
-Longitudinal feature columns used in the landmarking step. If \code{NULL}, numeric columns are
-auto-detected by \code{po("landmark_long")}. Default: \code{NULL}.}
+\item{long_features}{Feature columns used by landmark_long. If NULL,
+numeric columns other than ID and time are detected automatically.}
 
-\item{summary_op}{(\code{character})\cr
-Longitudinal feature columns modeled by the random-effects step. If \code{NULL}, numeric columns are
-auto-detected by \code{po("random_effect_long")}. Default: \code{NULL}.}
+\item{summary_op}{Optional PipeOp with task and long inputs and one Task
+output. NULL disables longitudinal summarization. Default is NULL.}
 
-\item{ops}{(\code{list})\cr
-Optional list of \code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} objects inserted after
-\code{random_effect_long} and before the survival learner.
-The operators are connected in the order supplied and must accept a \code{Task}
-through an \code{"input"} channel and return a \code{Task} through an \code{"output"} channel.
-Defaults to \code{list()}, which adds no extra steps.}
+\item{ops}{List of optional task-to-task PipeOps applied after landmarking
+or summary_op. Default is list().}
 
-\item{graph_learner}{(\code{logical(1)})\cr
-If \code{TRUE}, wrap the graph in a \code{GraphLearner} using \code{create_grlrn()}. Default: \code{FALSE}.}
+\item{graph_learner}{If TRUE, return a GraphLearner; otherwise return a
+Graph. Default is FALSE.}
+}
+\value{
+A Graph or GraphLearner, depending on graph_learner.
 }
 \description{
-Creates an \pkg{mlr3pipelines} graph / (optionally) a \pkg{mlr3} GraphLearner that:
-\enumerate{
-\item applies landmarking to a survival task and a longitudinal table via \code{po("landmark_long")},
-\item extracts subject-specific random intercept/slope features from the longitudinal table via
-\code{po("random_effect_long")},
-\item trains/predicts with a provided survival learner.
-}
+Builds a graph or GraphLearner that applies landmarking to a survival task
+and optionally summarizes a separate longitudinal table before fitting a
+survival learner. Random effects are one optional summary method, supplied
+by random_effect_long; they are not mandatory.
 
-The pipeline is registered as \code{"landmark_surv_long"}.
+The graph is registered as landmark_surv_long.
 }
 \details{
-The pipeline expects survival tasks where the subject identifier is stored as the single group column
-(\code{task$col_roles$group}). The longitudinal table is provided via the \code{long} argument and is passed to
-\code{po("landmark_long")} (and then forwarded to \code{po("random_effect_long")}).
+The task must be a survival task with exactly one subject identifier in
+task$col_roles$group. Subjects with observed survival time less than or
+equal to landmark_time are excluded; remaining times are rebased by
+subtracting landmark_time.
 
-Landmarking keeps only subjects still at risk at \code{landmark_time} (i.e. \code{time > landmark_time}) and
-rebases the survival time by subtracting \code{landmark_time}. The longitudinal table is filtered to
-those subjects and rows with measurement time \verb{<= landmark_time}. Optionally, subjects without at
-least \code{min_points} non-missing measurements per longitudinal feature can be dropped (\code{drop_empty}).
+If summary_op is NULL, longitudinal data are not used and long is ignored.
+If summary_op is supplied, long must be a data.frame or data.table and the
+operator must accept task and long input channels and return a Task. The
+landmark_long operator filters measurements to times at or before the
+landmark. drop_empty and min_points control its eligibility filtering. If
+summary_op has a min_points parameter, the pipeline sets it to min_points.
 
-Random-effects extraction fits, for each selected longitudinal feature, a linear mixed model
-\deqn{y \sim t + (1 + t \mid id)}
-and appends the per-subject random intercept and random slope as new features to the task.
+Every operator in ops must accept one Task on input and return one Task on
+output. These operators run in order after summary_op, or directly after
+landmarking when summary_op is NULL.
 }
-\section{Returned object}{
-
-If \code{graph_learner = FALSE} (default), returns a \code{\link[mlr3pipelines:Graph]{mlr3pipelines::Graph}}.\cr
-If \code{graph_learner = TRUE}, returns a \code{\link[mlr3pipelines:GraphLearner]{mlr3pipelines::GraphLearner}} via \code{create_grlrn()}.
-}
-
-\section{Graph layout}{
-
-\preformatted{
-landmark_long  --(task)-->  random_effect_long  --(output)-->  learner
-landmark_long  --(long)-->  random_effect_long
-}
-}
-
 \examples{
 library(mlr3)
 library(mlr3proba)
 library(mlr3pipelines)
+library(mlr3landmarking)
 library(data.table)
 
 set.seed(1)
-
-# toy TaskSurv (50 subjects)
-dt = data.table(
-  id     = 1:50,
-  x1     = rnorm(50),
-  time   = rexp(50, rate = 0.1),
-  status = rbinom(50, 1, 0.6)
+ids = 1:50
+task = TaskSurv$new(
+  "toy_pipeline_long",
+  data.table(
+    id = ids,
+    baseline_x = rnorm(length(ids)),
+    time = runif(length(ids), 5, 15),
+    status = rbinom(length(ids), 1, 0.6)
+  ),
+  time = "time",
+  event = "status"
 )
-
-task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
 task$col_roles$group = "id"
-
-# toy longitudinal table (5 measurements per subject)
 long = data.table(
-  id        = rep(1:50, each = 5),
-  fuptime   = rep(seq(0, 8, length.out = 5), times = 50),
-  biomarker = rnorm(50 * 5),
-  lab       = rnorm(50 * 5)
+  id = rep(ids, each = 5),
+  fuptime = rep(0:4, times = length(ids))
 )
+person_intercept = rnorm(length(ids), sd = 0.6)
+person_slope = rnorm(length(ids), sd = 0.15)
+long[, marker := 2 + 0.1 * fuptime + person_intercept[id] +
+  person_slope[id] * fuptime + rnorm(.N, sd = 0.2)]
 
-# Instantiate the registered pipeline (GraphLearner)
-pipeline = ppl(
-  "landmark_surv_long",
-  learner       = lrn("surv.coxph", predict_type = "distr"),
-  long          = long,
-  landmark_time = 7,
-  long_id_col   = "id",
-  long_time_col = "fuptime",
-  min_points    = 2,
-  drop_empty    = TRUE,
+pipeline = pipeline_landmark_surv_long(
+  learner = lrn("surv.coxph"),
+  long = long,
+  landmark_time = 2,
+  long_features = "marker",
+  summary_op = po("random_effect_long", feature_cols = "marker"),
+  min_points = 3L,
+  drop_empty = TRUE,
+  ops = list(po("scale")),
   graph_learner = TRUE
 )
+split = partition(task, ratio = 0.8)
+pipeline$train(task, row_ids = split$train)
+prediction = pipeline$predict(task, row_ids = split$test)
+prediction$row_ids
 
-# Train the pipeline
-pipeline$train(task)
 }

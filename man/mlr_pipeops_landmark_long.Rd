@@ -5,92 +5,83 @@
 \alias{PipeOpLandmarkLong}
 \title{Landmarking of a Survival Task with a Longitudinal Table}
 \description{
-Creates a \emph{landmark dataset} from a survival task (\code{TaskSurv}) and a subject-level longitudinal
-table (\code{long}). At a given \code{landmark_time}, the PipeOp:
-\itemize{
-\item keeps only subjects still at risk (\code{time > landmark_time}),
-\item rebases survival time by subtracting \code{landmark_time},
-\item filters longitudinal rows to those subjects and measurements taken at or before the landmark,
-\item (optionally) drops subjects without enough longitudinal information (\code{min_points}).
-}
-
-The filtered longitudinal table is returned on a second output channel and is given class \code{"Long"}.
+Filters a survival task and a separate longitudinal table at a fixed
+landmark time. The PipeOp removes subjects who are no longer at risk,
+rebases their survival times, and returns a filtered Long table on a
+second output channel.
 }
 \details{
-This PipeOp expects the input task to have exactly one group column (subject identifier) set via
-\code{task$col_roles$group}. The survival target is assumed to be in the order returned by
-\code{task$target_names}, where the first target is the time column and the second target is the event
-column.
+The input task must have exactly one subject identifier in
+task$col_roles$group. The first and second targets are interpreted as
+survival time and event. Longitudinal rows are retained only for at-risk
+subjects and measurements at or before the landmark.
 
-If \code{long_features} is \code{NULL}, numeric longitudinal feature columns are auto-detected from \code{long}
-(excluding \code{long_id_col} and \code{long_time_col}).
+If drop_empty is TRUE, subjects must have at least min_points non-missing
+observations for every selected feature. If drop_empty is FALSE, subjects
+remain in the task when at least one filtered Long row exists overall;
+missing measurements are not fabricated. The PipeOp stops if the filtered
+Long table has no rows at all, regardless of drop_empty.
 }
 \section{Parameters}{
 
 \describe{
-\item{landmark_time (\code{numeric(1)})}{Landmark time \eqn{t_L \ge 0}. Subjects with \code{time <= landmark_time}
-are removed and remaining survival times are rebased by subtracting \code{landmark_time}. Must be set.}
-\item{drop_empty (\code{logical(1)})}{If \code{TRUE} (default), subjects that do not meet the \code{min_points}
-requirement for \emph{any} longitudinal feature are removed from both the task and the longitudinal output.}
-\item{min_points (\code{integer(1)})}{Minimum number of \emph{non-missing} longitudinal measurements required
-per subject and per longitudinal feature (default: \code{1}). The requirement is enforced feature-wise and
-combined strictly across all \code{long_features} (intersection over features).}
-\item{long (\code{data.frame} | \code{data.table})}{Longitudinal table. Must contain \code{long_id_col}, \code{long_time_col},
-and all \code{long_features}. Must be provided at train-time; may be replaced at predict-time.}
-\item{long_id_col (\code{character(1)})}{Column name in \code{long} holding the subject identifier (default: \code{"id"}).}
-\item{long_time_col (\code{character(1)})}{Column name in \code{long} holding the measurement time (default: \code{"fuptime"}).}
-\item{long_features (\code{character})}{Names of longitudinal feature columns in \code{long}. If \code{NULL},
-numeric columns are auto-detected (excluding id/time columns).}
+\item{landmark_time (numeric(1))}{Non-negative landmark time. Subjects with
+survival time less than or equal to it are removed; remaining times are
+rebased by subtracting it.}
+\item{drop_empty (logical(1))}{Whether to remove subjects failing
+min_points for one or more selected features. Default is TRUE.}
+\item{min_points (integer(1))}{Minimum non-missing measurements per subject
+and feature, counted up to and including the landmark. Default is 1.}
+\item{long (data.frame or data.table)}{Longitudinal data containing the
+configured ID, time, and feature columns.}
+\item{long_id_col (character(1))}{Subject ID column in long. Default is id.}
+\item{long_time_col (character(1))}{Measurement-time column in long.
+Default is fuptime.}
+\item{long_features (character)}{Feature columns to retain. If NULL,
+numeric columns except ID and time are detected automatically.}
 }
 }
 
 \section{Input and Output Channels}{
 
-\describe{
-\item{Input}{\code{"input"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.}
-\item{Output}{\code{"task"}: a rebased \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.\cr
-\code{"long"}: a filtered \code{data.table} with class \code{"Long"} containing columns
-\code{long_id_col}, \code{long_time_col}, and \code{long_features}, ordered by id and time.}
-}
+The input channel input accepts a Task. The output channels are task, a
+rebased TaskSurv, and long, a filtered data.table with class Long.
 }
 
 \examples{
 library(mlr3)
 library(mlr3proba)
 library(mlr3pipelines)
+library(mlr3landmarking)
 library(data.table)
 
-# Example survival task
-dt = data.table(
-  id = 1:5,
-  x1 = rnorm(5),
-  time = c(10, 8, 12, 3, 20),
-  status = c(1, 0, 1, 1, 0)
+set.seed(1)
+ids = 1:20
+task = TaskSurv$new(
+  "toy_long",
+  data.table(
+    id = ids,
+    baseline_x = rnorm(length(ids)),
+    time = seq(5, 24, length.out = length(ids)),
+    status = rep(c(0, 1), length.out = length(ids))
+  ),
+  time = "time",
+  event = "status"
 )
-task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
 task$col_roles$group = "id"
 
-# Example long table (multiple rows per id)
 long = data.table(
-  id = rep(1:5, each = 3),
-  fuptime = rep(c(1, 4, 7), times = 5),
-  biomarker = rnorm(15),
-  lab = rnorm(15)
+  id = rep(ids, each = 4),
+  fuptime = rep(0:3, times = length(ids))
 )
+long[, marker := 2 + id * 0.03 + 0.15 * fuptime + rnorm(.N, sd = 0.1)]
 
-pop = po("landmark_long",
-  landmark_time = 5,
-  long = long,
-  long_id_col = "id",
-  long_time_col = "fuptime",
-  long_features = c("biomarker", "lab"),
-  min_points = 1L,
-  drop_empty = TRUE
-)
+op = po("landmark_long", landmark_time = 2, long = long,
+  long_features = "marker", min_points = 2L, drop_empty = TRUE)
+result = op$train(list(task))
+result$task$nrow
+head(result$long)
 
-out = pop$train(list(task))
-out$task  # rebased TaskSurv
-out$long  # filtered longitudinal table (class "Long")
 }
 \section{Super class}{
 \code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{PipeOpLandmarkLong}
@@ -114,9 +105,17 @@ out$long  # filtered longitudinal table (class "Long")
 \if{html}{\out{<a id="method-PipeOpLandmarkLong-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-PipeOpLandmarkLong-initialize}{}}}
 \subsection{\code{PipeOpLandmarkLong$new()}}{
+  Initialize the PipeOp.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PipeOpLandmarkLong$new(id = "proba.landmark_long")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{(\code{character(1)}) Unique identifier of the PipeOp.}
+    }
     \if{html}{\out{</div>}}
   }
 }

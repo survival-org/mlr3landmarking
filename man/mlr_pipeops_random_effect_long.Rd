@@ -5,104 +5,88 @@
 \alias{PipeOpRandomEffectLong}
 \title{Random-Effects Feature Extraction from a Longitudinal Table}
 \description{
-Fits a linear mixed model (random intercept and random slope over time) for each selected
-longitudinal feature and appends the subject-specific random effects as new features to a survival
-task (\code{TaskSurv}).
-
-The PipeOp expects a \emph{long} table (class \code{"Long"}, typically a \code{data.table}) on a second input
-channel and returns the augmented task on its output channel.
+Fits a linear mixed model for each selected longitudinal feature and adds
+subject-specific random intercept and slope features to a survival task.
+Measurements are supplied through a separate Long input.
 }
 \details{
-This PipeOp expects the input task to have exactly one group column (subject identifier) set via
-\code{task$col_roles$group}. The longitudinal table must contain the subject id column \code{long_id_col}, the
-time column \code{long_time_col}, and the selected longitudinal features.
-
-During training, for each feature \eqn{y} in \code{feature_cols}, a linear mixed model is fit using
-\pkg{lme4}:
+The task must have exactly one subject identifier in
+task$col_roles$group. The Long input must contain the configured subject
+ID, time, and feature columns. For each feature y, training uses
 \deqn{y \sim t + (1 + t \mid id)}
-where \eqn{t} is the longitudinal time variable (\code{long_time_col}) and \eqn{id} is the longitudinal
-subject identifier (\code{long_id_col}).
 
-The per-subject random intercept and random slope are extracted and joined onto the task's data by
-subject id, creating two new features per longitudinal feature:
-\itemize{
-\item \code{"<feature>_random_intercept"}
-\item \code{"<feature>_random_slope"}
-}
-
-At prediction time, the PipeOp computes BLUP-style random effect estimates for each subject from
-the stored training-time model parameters (fixed effects, random-effects covariance, residual
-variance), using only the new longitudinal data provided at predict-time.
+Training uses only subjects with at least min_points valid measurements
+for a feature. Subjects below that threshold remain in the task with
+missing effects, provided at least one subject qualifies for every modeled
+feature. Training stops if no subject qualifies for a feature. At
+prediction time, stored population parameters are used to estimate effects
+from the new Long measurements.
 }
 \section{Parameters}{
 
 \describe{
-\item{long_id_col (\code{character(1)})}{Column name in \code{long} holding the subject identifier (default: \code{"id"}).}
-\item{long_time_col (\code{character(1)})}{Column name in \code{long} holding the measurement time (default: \code{"fuptime"}).}
-\item{feature_cols (\code{character})}{Names of longitudinal feature columns in \code{long} to model. If \code{NULL},
-numeric columns are auto-detected (excluding \code{long_id_col} and \code{long_time_col}).}
+\item{long_id_col (character(1))}{Subject ID column in Long. Default is id.}
+\item{long_time_col (character(1))}{Measurement-time column in Long.
+Default is fuptime.}
+\item{feature_cols (character)}{Features to model. If NULL, numeric columns
+except ID and time are selected automatically.}
+\item{min_points (integer(1))}{Minimum valid observations per subject and
+feature. Default is 1.}
 }
 }
 
 \section{Input and Output Channels}{
 
-\describe{
-\item{Input}{\code{"task"}: a \code{\link[mlr3:Task]{mlr3::Task}}, typically a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}.\cr
-\code{"long"}: a longitudinal table of class \code{"Long"} containing \code{long_id_col}, \code{long_time_col}, and the
-columns in \code{feature_cols}.}
-\item{Output}{\code{"output"}: the input task augmented with random-effect features (a \code{\link[mlr3proba:TaskSurv]{mlr3proba::TaskSurv}}).}
-}
+The input channels are task, accepting a TaskSurv, and long, accepting a
+Long table. The output channel output returns the augmented TaskSurv.
 }
 
-\section{State}{
+\section{Training and prediction}{
 
-Stores the following values during training for reuse at predict-time:
-\itemize{
-\item \code{params}: per-feature model parameters (\code{beta}, \code{D}, \code{sigma2}),
-\item resolved \code{feature_cols},
-\item task group (id) column name,
-\item \code{long_id_col}, \code{long_time_col}.
-}
-}
-
-\section{Internals}{
-
-to be written
+The fitted state stores fixed-effect coefficients, random-effect
+covariance, residual variance, selected features, and ID/time column names
+for prediction.
 }
 
 \examples{
 library(mlr3)
 library(mlr3proba)
 library(mlr3pipelines)
+library(mlr3landmarking)
 library(data.table)
 
-# Example survival task
-dt = data.table(
-  id = 1:5,
-  x1 = rnorm(5),
-  time = c(10, 8, 12, 3, 20),
-  status = c(1, 0, 1, 1, 0)
+set.seed(1)
+ids = 1:30
+task = TaskSurv$new(
+  "toy_re_long",
+  data.table(
+    id = ids,
+    baseline_x = rnorm(length(ids)),
+    time = seq(5, 34, length.out = length(ids)),
+    status = rep(c(0, 1), length.out = length(ids))
+  ),
+  time = "time",
+  event = "status"
 )
-task = TaskSurv$new("toy", backend = dt, time = "time", event = "status")
 task$col_roles$group = "id"
 
-# Example long table
 long = data.table(
-  id = rep(1:5, each = 4),
-  fuptime = rep(c(1, 3, 6, 9), times = 5),
-  biomarker = rnorm(20),
-  lab = rnorm(20)
+  id = rep(ids, each = 5),
+  fuptime = rep(0:4, times = length(ids))
 )
+person_intercept = rnorm(length(ids), sd = 0.6)
+person_slope = rnorm(length(ids), sd = 0.15)
+long[, marker := 2 + 0.1 * fuptime + person_intercept[id] +
+  person_slope[id] * fuptime + rnorm(.N, sd = 0.2)]
 class(long) = c("Long", class(long))
 
-pop = po("random_effect_long",
-  long_id_col = "id",
-  long_time_col = "fuptime",
-  feature_cols = c("biomarker", "lab")
-)
+op = po("random_effect_long", long_id_col = "id",
+  long_time_col = "fuptime", feature_cols = "marker",
+  min_points = 3L)
+task_with_effects = op$train(list(task, long))[[1L]]
+task_with_effects$feature_names
+head(task_with_effects$data())
 
-out = pop$train(list(task, long))
-out[[1]]  # augmented TaskSurv
 }
 \section{Super class}{
 \code{\link[mlr3pipelines:PipeOp]{mlr3pipelines::PipeOp}} -> \code{PipeOpRandomEffectLong}
@@ -126,9 +110,17 @@ out[[1]]  # augmented TaskSurv
 \if{html}{\out{<a id="method-PipeOpRandomEffectLong-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-PipeOpRandomEffectLong-initialize}{}}}
 \subsection{\code{PipeOpRandomEffectLong$new()}}{
+  Initialize the PipeOp.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PipeOpRandomEffectLong$new(id = "proba.random_effect_long")}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{id}}{(\code{character(1)}) Unique identifier of the PipeOp.}
+    }
     \if{html}{\out{</div>}}
   }
 }
