@@ -1,6 +1,6 @@
 #' @title Landmarking of a Survival Task with Functional Data
 #'
-#' @name mlr_pipeops_landmark
+#' @name mlr_pipeops_landmark_tfd
 #' @aliases PipeOpLandmark
 #' @description
 #' Creates a landmark survival task from a TaskSurv containing functional data
@@ -35,7 +35,7 @@
 #' \item{strict (logical(1))}{Currently has no effect.}
 #' }
 #'
-#' @param id PipeOp identifier. Defaults to proba.landmark.
+#' @param id PipeOp identifier. Defaults to proba.landmark_tfd.
 #'
 #' @section Input and Output Channels:
 #' The input channel input accepts a Task. The output channel output returns a
@@ -69,7 +69,7 @@
 #' task = TaskSurv$new("toy_tfd", task_data, time = "time", event = "status")
 #' task$col_roles$group = "id"
 #'
-#' op = po("landmark", landmark_time = 2, process_tfd = TRUE,
+#' op = po("landmark_tfd", landmark_time = 2, process_tfd = TRUE,
 #'   min_points = 2L, drop_empty = TRUE)
 #' landmarked_task = op$train(list(task))[[1L]]
 #' landmarked_task$data(rows = 1L, cols = c("time", "marker"))
@@ -82,7 +82,7 @@ PipeOpLandmark = R6::R6Class(
   public = list(
     #' @description Initialize the PipeOp.
     #' @param id (`character(1)`) Unique identifier of the PipeOp.
-    initialize = function(id = "proba.landmark") {
+    initialize = function(id = "proba.landmark_tfd") {
       super$initialize(
         id = id,
         param_set = paradox::ps(
@@ -283,4 +283,4 @@ PipeOpLandmark = R6::R6Class(
     }
   )
 )
-register_pipeop("landmark", PipeOpLandmark)
+register_pipeop("landmark_tfd", PipeOpLandmark)

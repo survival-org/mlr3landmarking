@@ -128,7 +128,7 @@ test_that("TFD pipeline with random effects and imputation trains and predicts",
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
-    summary_op = po("random_effect"),
+    summary_op = po("random_effect_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
     ops = list(
@@ -168,7 +168,7 @@ test_that("TFD pipeline with drop_empty TRUE removes subjects below min_points",
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
-    summary_op = po("random_effect"),
+    summary_op = po("random_effect_tfd"),
     drop_empty = TRUE,
     min_points = 2L,
     ops = list(po("scale")),
@@ -211,13 +211,13 @@ test_that("TFD pipeline passes min_points to the summary operator", {
   graph = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
-    summary_op = po("random_effect", min_points = 1L),
+    summary_op = po("random_effect_tfd", min_points = 1L),
     min_points = 2L,
     graph_learner = FALSE
   )
   
   expect_equal(
-    graph$pipeops[["proba.random_effect"]]$param_set$values$min_points,
+    graph$pipeops[["proba.random_effect_tfd"]]$param_set$values$min_points,
     2L
   )
 })

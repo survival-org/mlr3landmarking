@@ -1,6 +1,6 @@
 #' @title Random-Effects Feature Extraction from Functional Data
 #'
-#' @name mlr_pipeops_random_effect
+#' @name mlr_pipeops_random_effect_tfd
 #' @aliases PipeOpRandomEffect
 #' @description
 #' Estimates subject-specific random intercepts and slopes from functional
@@ -23,7 +23,7 @@
 #' for a subject to receive random effects. Default is 1.}
 #' }
 #'
-#' @param id PipeOp identifier. Defaults to proba.random_effect.
+#' @param id PipeOp identifier. Defaults to proba.random_effect_tfd.
 #'
 #' @section Input and Output Channels:
 #' The input channel input accepts a TaskSurv with one group column and TFD
@@ -61,7 +61,7 @@
 #' task = TaskSurv$new("toy_re_tfd", task_data, time = "time", event = "status")
 #' task$col_roles$group = "id"
 #'
-#' op = po("random_effect", min_points = 3L)
+#' op = po("random_effect_tfd", min_points = 3L)
 #' task_with_effects = op$train(list(task))[[1L]]
 #' task_with_effects$feature_names
 #' head(task_with_effects$data())
@@ -73,7 +73,7 @@ PipeOpRandomEffect = R6::R6Class(
   public = list(
     #' @description Initialize the PipeOp.
     #' @param id (`character(1)`) Unique identifier of the PipeOp.
-    initialize = function(id = "proba.random_effect") {
+    initialize = function(id = "proba.random_effect_tfd") {
       super$initialize(
         id = id,
         param_set = paradox::ps(
@@ -349,7 +349,7 @@ PipeOpRandomEffect = R6::R6Class(
   )
 )
 
-register_pipeop("random_effect", PipeOpRandomEffect)
+register_pipeop("random_effect_tfd", PipeOpRandomEffect)
 
 
 # https://chatgpt.com/c/6909faa8-6ad8-8328-b931-673bf45e6766

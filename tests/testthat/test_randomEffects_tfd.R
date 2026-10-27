@@ -84,7 +84,7 @@ make_random_effect_tfd_case = function() {
 test_that("PipeOpRandomEffect adds effects and preserves task rows", {
   dat = make_random_effect_tfd_case()
   
-  op = po("random_effect", min_points = 2L)
+  op = po("random_effect_tfd", min_points = 2L)
   
   trained = suppressMessages(
     suppressWarnings(op$train(list(dat$task))[[1L]])
@@ -128,7 +128,7 @@ test_that("PipeOpRandomEffect adds effects and preserves task rows", {
 test_that("PipeOpRandomEffect predicts effects using its fitted parameters", {
   dat = make_random_effect_tfd_case()
   
-  op = po("random_effect", min_points = 2L)
+  op = po("random_effect_tfd", min_points = 2L)
   
   trained = suppressMessages(
     suppressWarnings(op$train(list(dat$task))[[1L]])
@@ -174,7 +174,7 @@ test_that("PipeOpRandomEffect predicts effects using its fitted parameters", {
 
 test_that("PipeOpRandomEffect errors if no subject meets min_points", {
   dat = make_random_effect_tfd_case()
-  op = po("random_effect", min_points = 6L)
+  op = po("random_effect_tfd", min_points = 6L)
   
   expect_error(
     op$train(list(dat$task)),
@@ -187,7 +187,7 @@ test_that("PipeOpRandomEffect errors when the task has no group column", {
   dat = make_random_effect_tfd_case()
   dat$task$col_roles$group = character()
   
-  op = po("random_effect")
+  op = po("random_effect_tfd")
   
   expect_error(
     op$train(list(dat$task)),
@@ -213,7 +213,7 @@ test_that("PipeOpRandomEffect preserves non-consecutive subject IDs", {
   task$col_roles$group = "id"
   task$col_roles$feature = setdiff(task$col_roles$feature, "id")
   
-  op = po("random_effect", min_points = 2L)
+  op = po("random_effect_tfd", min_points = 2L)
   
   trained = suppressMessages(
     suppressWarnings(op$train(list(task))[[1L]])

@@ -121,7 +121,7 @@ pipeline_landmark_surv_long = function(
   if (is.null(summary_op)) {
     # Landmark the survival task without using longitudinal measurements.
     po_lm = po(
-      "landmark",
+      "landmark_tfd",
       landmark_time = landmark_time,
       process_tfd = FALSE
     )

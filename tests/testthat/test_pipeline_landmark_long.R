@@ -234,7 +234,7 @@ test_that("Long pipeline rejects a summary operator with incompatible channels",
       learner = lrn("surv.coxph"),
       long = dat$long,
       landmark_time = 2,
-      summary_op = po("random_effect")
+      summary_op = po("random_effect_tfd")
     ),
     "must have 'task' and 'long' inputs"
   )

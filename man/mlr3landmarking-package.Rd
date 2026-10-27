@@ -6,7 +6,7 @@
 \alias{mlr3landmarking-package}
 \title{mlr3landmarking: Landmarking and Random-Effect Pipeline Operators for 'mlr3proba'}
 \description{
-Extends the 'mlr3proba' survival ecosystem with dynamic prediction by landmarking. Provides pipeline operators that cut a survival task at a landmark time, summarise longitudinal (functional) covariate histories up to that time, and add subject-level random effects estimated from those histories, together with a ready-made pipeline that combines both steps into a graph learner.
+Description: Extends the 'mlr3proba' survival ecosystem with landmarking PipeOps and pipeline constructors for dynamic prediction. Supports optional summarization of longitudinal tables or functional data, including random effects, and additional PipeOps before fitting a survival learner.
 }
 \seealso{
 Useful links:

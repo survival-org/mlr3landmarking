@@ -81,7 +81,7 @@ test_that("PipeOpLandmark filters the risk set and rebases survival time", {
   task = make_tfd_landmark_task()
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
@@ -122,7 +122,7 @@ test_that("PipeOpLandmark applies min_points according to drop_empty", {
   task = make_tfd_landmark_task()
   
   op_keep = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 2L,
     drop_empty = FALSE,
@@ -145,7 +145,7 @@ test_that("PipeOpLandmark applies min_points according to drop_empty", {
   )
   
   op_drop = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 2L,
     drop_empty = TRUE,
@@ -164,7 +164,7 @@ test_that("PipeOpLandmark preserves empty curves with drop_empty FALSE", {
   task = make_tfd_landmark_task(empty_serbilir_curve = TRUE)
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
@@ -197,7 +197,7 @@ test_that("PipeOpLandmark removes empty curves with drop_empty TRUE", {
   task = make_tfd_landmark_task(empty_serbilir_curve = TRUE)
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = TRUE,
@@ -216,7 +216,7 @@ test_that("PipeOpLandmark predicts new rows using the trained landmark time", {
   task = make_tfd_landmark_task()
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
@@ -252,7 +252,7 @@ test_that("PipeOpLandmark preserves task roles and TFD features", {
   task = make_tfd_landmark_task()
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
@@ -277,7 +277,7 @@ test_that("PipeOpLandmark errors when no subject is at risk", {
   task = make_tfd_landmark_task()
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 10,
     min_points = 1L,
     drop_empty = FALSE,
@@ -296,7 +296,7 @@ test_that("PipeOpLandmark errors when the task has no group column", {
   task$col_roles$group = character()
   
   op = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,

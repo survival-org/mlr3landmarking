@@ -99,7 +99,7 @@ task$col_roles$group = "id"
 pipeline = pipeline_landmark_surv_tfd(
   learner = lrn("surv.coxph"),
   landmark_time = 2,
-  summary_op = po("random_effect", min_points = 3L),
+  summary_op = po("random_effect_tfd", min_points = 3L),
   min_points = 3L,
   drop_empty = TRUE,
   ops = list(po("scale")),

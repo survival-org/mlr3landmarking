@@ -81,7 +81,7 @@
 #' pipeline = pipeline_landmark_surv_tfd(
 #'   learner = lrn("surv.coxph"),
 #'   landmark_time = 2,
-#'   summary_op = po("random_effect", min_points = 3L),
+#'   summary_op = po("random_effect_tfd", min_points = 3L),
 #'   min_points = 3L,
 #'   drop_empty = TRUE,
 #'   ops = list(po("scale")),
@@ -106,7 +106,7 @@ pipeline_landmark_surv_tfd = function(
   learner = learner$clone(deep = TRUE)
   
   po_lm = po(
-    "landmark",
+    "landmark_tfd",
     landmark_time = landmark_time,
     drop_empty = drop_empty,
     min_points = min_points,
