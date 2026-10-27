@@ -8,7 +8,7 @@ Authors@R: c(
     person("Andreas", "Bender", , "bender.at.R@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-5628-8611"))
   )
-Description: Description: Extends the 'mlr3proba' survival ecosystem with landmarking
+Description: Extends the 'mlr3proba' survival ecosystem with landmarking
     PipeOps and pipeline constructors for dynamic prediction. Supports
     optional summarization of longitudinal tables or functional data,
     including random effects, and additional PipeOps before fitting a

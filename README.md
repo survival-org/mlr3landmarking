@@ -3,22 +3,29 @@
 Landmarking and random-effect pipeline operators for the
 [mlr3proba](https://github.com/mlr-org/mlr3proba) survival ecosystem.
 
-The package provides `mlr3pipelines` operators for dynamic prediction by
-landmarking: a survival task is cut at a landmark time, longitudinal
-(functional) covariate histories are summarised up to that time, and
-subject-level random effects estimated from those histories are added as
-features. A ready-made pipeline combines both steps into a graph learner.
+The package provides `mlr3pipelines` operators for landmark-based survival
+prediction. At a chosen landmark time, subjects who are still at risk are
+retained and their remaining follow-up time is rebased. A longitudinal summary
+is optional: random effects are one available way to summarize measurements
+observed up to the landmark.
 
 ## Pipeline operators
 
-| Dictionary key | Class | Purpose |
+| Dictionary key | Class | Input and purpose |
 |---|---|---|
-| `landmark` | `PipeOpLandmark` | Cut a survival task at a landmark time |
-| `landmark_long` | `PipeOpLandmarkLong` | Landmarking with longitudinal data as a separate input |
-| `random_effect` | `PipeOpRandomEffect` | Subject-level random effects as features |
-| `random_effect_long` | `PipeOpRandomEffectLong` | Random effects from a separate longitudinal input |
-| `landmark_randomeffects_surv` | pipeline | Landmarking + random effects as a graph learner |
+| `landmark_tfd` | `PipeOpLandmark` | Survival task with functional (`tfd`) features; applies landmarking and truncates curves when TFD processing is enabled. |
+| `landmark_long` | `PipeOpLandmarkLong` | Survival task plus a separate longitudinal table; filters measurements to the landmark. |
+| `random_effect_tfd` | `PipeOpRandomEffect` | Survival task with TFD features; adds subject-level random intercept and slope features. |
+| `random_effect_long` | `PipeOpRandomEffectLong` | Survival task plus a Long table; adds subject-level random intercept and slope features. |
 
+## Pipeline constructors
+
+- `pipeline_landmark_surv_tfd()` uses functional data stored in the task.
+- `pipeline_landmark_surv_long()` uses a separate longitudinal table.
+
+Both constructors allow an optional `summary_op` and optional task-to-task
+PipeOps through `ops`. Set `graph_learner = TRUE` to return a trainable
+GraphLearner.
 ## Installation
 
 ```r
