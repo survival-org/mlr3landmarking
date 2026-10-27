@@ -98,13 +98,13 @@ PipeOpRandomEffectLong = R6::R6Class(
           feature_cols   = paradox::p_uty(tags = c("train","predict")),
           min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))
         ),
-        # Two inputs: TaskSurv + Long
+        # Receive the survival task and longitudinal measurements on separate channels.
         input = data.table::data.table(
           name   = c("task","long"),
           train  = c("Task","Long"),
           predict= c("Task","Long")
         ),
-        # One output: TaskSurv augmented with RE features
+        # Return the task augmented with subject-level random-effect features.
         output = data.table::data.table(
           name   = "output",
           train  = "Task",
@@ -157,8 +157,7 @@ PipeOpRandomEffectLong = R6::R6Class(
         
         feats = private$.ranefs_to_dt(mod, id_col, nm)
         
-        # dt_re already contains every task ID.
-        # The join leaves NA effects for IDs that did not meet min_points.
+        # Keep all task IDs; subjects below min_points receive missing random effects.
         dt_re = feats[dt_re, on = id_col]
         
         params[[nm]] = private$.extract_lmm_params(mod)
@@ -229,7 +228,7 @@ PipeOpRandomEffectLong = R6::R6Class(
           new = re_cols
         )
         
-        # Keeps every task ID; unmatched effects remain NA.
+        # Keep all task IDs; unmatched subjects retain missing effects.
         dt_re = feats[dt_re, on = id_col]
       }
 
@@ -237,7 +236,7 @@ PipeOpRandomEffectLong = R6::R6Class(
       list(new_task)
     },
 
-    # ---- helpers ----
+    
     .mk_tab = function(long, id_col, time_col, feature_name) {
       if (!all(c(id_col, time_col, feature_name) %in% names(long)))
         stop(sprintf("Long table is missing required columns for '%s'.", feature_name))

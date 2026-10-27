@@ -105,8 +105,7 @@ PipeOpRandomEffect = R6::R6Class(
       for (nm in fun_cols) {
         tab = private$.tfd_tab(prep$dt_fun, nm, prep$id_by_row)
         
-        # IDs outside the task are an error.
-        # Missing IDs are allowed because they may have too few measurements.
+        # Reject curve IDs absent from the task; subjects below min_points remain represented with missing effects.
         private$.check_ids(prep$task_ids, tab, nm)
         
         counts = table(as.character(tab$id))
@@ -192,7 +191,7 @@ PipeOpRandomEffect = R6::R6Class(
             id_col
           )
         } else {
-          # No ID meets min_points; effects remain NA for all subjects.
+          # No subject qualifies, so the empty join leaves missing effects for every task ID.
           feats = data.table::data.table(
             id = character(),
             random_intercept = numeric(),
@@ -225,7 +224,7 @@ PipeOpRandomEffect = R6::R6Class(
       dt_keep[, (id_col) := as.character(get(id_col))]
       task_ids = unique(dt_keep[[id_col]])
 
-      # unique ids only -> prevents cartesian explosion if task ever has repeated ids
+      # Keep one join row per subject so repeated task rows cannot multiply the effects.
       dt_re = unique(dt_keep[, ..id_col])
 
       list(
@@ -305,7 +304,7 @@ PipeOpRandomEffect = R6::R6Class(
       re_cols = sprintf("%s_%s", nm, c("random_intercept", "random_slope"))
 
 
-      # i don't think this is necessary anymore
+      # Normalize column names from either the fitted-model or prediction output.
       if (all(c("(Intercept)", "arg") %in% names(feats))) {
         data.table::setnames(feats, c(id_col, "(Intercept)", "arg"), c(id_col, re_cols))
       } else {
@@ -352,5 +351,5 @@ PipeOpRandomEffect = R6::R6Class(
 register_pipeop("random_effect_tfd", PipeOpRandomEffect)
 
 
-# https://chatgpt.com/c/6909faa8-6ad8-8328-b931-673bf45e6766
+
 

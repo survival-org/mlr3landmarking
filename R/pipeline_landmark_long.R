@@ -119,7 +119,7 @@ pipeline_landmark_surv_long = function(
   gr = Graph$new()
   
   if (is.null(summary_op)) {
-    # Landmark the survival task without using longitudinal measurements.
+    # Without a summary operator, landmark the task directly and ignore the long table.
     po_lm = po(
       "landmark_tfd",
       landmark_time = landmark_time,
@@ -129,7 +129,7 @@ pipeline_landmark_surv_long = function(
     gr$add_pipeop(po_lm)
     previous = po_lm$id
   } else {
-    # A summary operator requires the longitudinal table as a second input.
+    # A longitudinal summary operator needs both the task and Long table.
     checkmate::assert_data_frame(long, null.ok = FALSE)
     
     .assert_long_summary_op(summary_op)
@@ -153,7 +153,7 @@ pipeline_landmark_surv_long = function(
     gr$add_pipeop(po_lm)
     gr$add_pipeop(summary_op)
     
-    # Pass the landmarked task and filtered longitudinal table to the summary operator.
+    # Connect both landmark outputs required by the summary operator.
     gr$add_edge(
       po_lm$id, summary_op$id,
       src_channel = "task",
@@ -168,7 +168,7 @@ pipeline_landmark_surv_long = function(
     previous = summary_op$id
   }
   
-  #check if optional pipe operators are given as a list and are actual PipeOp
+  # Validate optional task-to-task operators before adding them to the graph.
   checkmate::assert_list(ops)
   for (op in ops) {
     .assert_task_to_task_op(op)

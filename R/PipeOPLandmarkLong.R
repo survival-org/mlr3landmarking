@@ -103,7 +103,7 @@ PipeOpLandmarkLong = R6::R6Class(
           train  = "Task",
           predict= "Task"
         ),
-        # Two outputs: Task and Long (custom type).
+        # Expose the rebased Task and filtered Long table on separate channels.
         output = data.table::data.table(
           name   = c("task","long"),
           train  = c("Task","Long"),
@@ -131,7 +131,7 @@ PipeOpLandmarkLong = R6::R6Class(
 
       res = private$.apply_landmark(task, idcol, long_full, long_feats, pv)
 
-      # store config for predict
+      # Store the selected longitudinal features so prediction uses the training schema.
       self$state = list(
         id_col        = idcol,
         long_id_col   = pv$long_id_col,
@@ -152,7 +152,7 @@ PipeOpLandmarkLong = R6::R6Class(
       pv = self$param_set$values
       long_full = private$.get_long(pv$long)  # allow new long at predict
 
-      # reuse train-time feature set & columns
+      # Reuse the training-time feature selection at prediction.
       pv2 = list(
         landmark_time = st$landmark_time,
         drop_empty    = st$drop_empty,
@@ -166,7 +166,7 @@ PipeOpLandmarkLong = R6::R6Class(
     },
 
     .apply_landmark = function(task, idcol, long_full, long_feats, pv) {
-      # baseline/task subset & at-risk filter
+      # Keep only subjects whose observed follow-up extends beyond the landmark.
       keep_cols = unique(c(idcol, task$feature_names, task$target_names))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
       time_name  = task$target_names[1L]
@@ -177,7 +177,7 @@ PipeOpLandmarkLong = R6::R6Class(
 
       ord_ids = as.character(dt[[idcol]])
 
-      # long subset
+      
       L = data.table::as.data.table(long_full)
       if (!all(c(pv$long_id_col, pv$long_time_col) %in% names(L)))
         stop("long_id_col/long_time_col not found in 'long'.")
@@ -185,13 +185,13 @@ PipeOpLandmarkLong = R6::R6Class(
       miss_feats = setdiff(long_feats, names(L))
       if (length(miss_feats)) stop("Missing long_features in 'long': ", paste(miss_feats, collapse = ", "))
 
-      # normalize/filter long to ids & times <= landmark
+      # Keep measurements for retained subjects that were recorded by the landmark.
       L[, (pv$long_id_col) := as.character(get(pv$long_id_col))]
       L = L[get(pv$long_id_col) %in% ord_ids]
       L = L[!is.na(get(pv$long_time_col)) & get(pv$long_time_col) <= pv$landmark_time]
       if (nrow(L) == 0L) stop("No rows remain in 'long' after filtering ids/time.")
 
-      # require >= min_points per feature per id (strict across all features)
+      # Eligibility requires min_points for every selected feature.
       ids_keep = ord_ids
       for (nm in long_feats) {
         cnt  = L[!is.na(get(nm)), .N, by = list(get(pv$long_id_col))]
@@ -206,10 +206,10 @@ PipeOpLandmarkLong = R6::R6Class(
         L  = L[get(pv$long_id_col) %in% ids_keep]
       }
 
-      # rebase survival time
+      # Express remaining follow-up relative to the landmark.
       dt[, (time_name) := get(time_name) - pv$landmark_time]
 
-      # rebuild Task
+      # Recreate TaskSurv with the rebased target and updated backend.
       backend = mlr3::as_data_backend(dt)
       task_out = mlr3proba::TaskSurv$new(
         id      = task$id,
@@ -220,7 +220,7 @@ PipeOpLandmarkLong = R6::R6Class(
       task_out$col_roles$group   = idcol
       task_out$col_roles$feature = setdiff(task_out$col_roles$feature, idcol)
 
-      # long output (typed as "Long")
+      # Mark the second output as Long for downstream PipeOp channel checks.
       cols = c(pv$long_id_col, pv$long_time_col, long_feats)
       long_out = L[, ..cols]
       data.table::setorderv(long_out, c(pv$long_id_col, pv$long_time_col))

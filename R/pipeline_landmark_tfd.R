@@ -126,7 +126,7 @@ pipeline_landmark_surv_tfd = function(
       summary_op$param_set$values$min_points = min_points
     }
     
-    # Pass the landmarked task to the summary operator.
+    # Fit the summary operator on the task after landmarking.
     gr$add_pipeop(summary_op)
     gr$add_edge(
       po_lm$id, summary_op$id,
@@ -153,7 +153,7 @@ pipeline_landmark_surv_tfd = function(
   }
   
   
-  #check if optional pipe operators are given as a list and are actual PipeOp
+  # Validate optional task-to-task operators before adding them to the graph.
   checkmate::assert_list(ops)
   for (op in ops) {
     .assert_task_to_task_op(op)

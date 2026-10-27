@@ -136,13 +136,11 @@ PipeOpLandmark = R6::R6Class(
         time_name = task$target_names[1L]
         event_name = task$target_names[2L]
         
-        # Nur Personen behalten, die am Landmark-Zeitpunkt noch at risk sind
         dt = dt[get(time_name) > lm_t]
         if (nrow(dt) == 0L) {
           stop("No subjects remain at risk at landmark_time = ", lm_t, ".")
         }
         
-        # Überlebenszeit ab dem Landmark-Zeitpunkt ausdrücken
         dt[, (time_name) := get(time_name) - lm_t]
         
         backend = mlr3::as_data_backend(dt)
@@ -163,14 +161,14 @@ PipeOpLandmark = R6::R6Class(
 
       drop_empty = self$param_set$values$drop_empty
 
-      # pull required columns
+      # Include the group ID, targets, and features needed to rebuild the task.
       keep_cols = unique(c(idcol, task$feature_names, task$target_names))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
 
       time_name  = task$target_names[1L]
       event_name = task$target_names[2L]
 
-      # 1) Filter at-risk
+      # Keep only subjects whose observed follow-up extends beyond the landmark.
       dt = dt[get(time_name) > lm_t]
       if (nrow(dt) == 0L) stop("No subjects remain at risk at landmark_time = ", lm_t, ".")
 
@@ -180,28 +178,28 @@ PipeOpLandmark = R6::R6Class(
       for (nm in fun_cols) {
         x   = dt[[nm]]
 
-        # Ensure x names match the ID column to prevent ID misalignment
-        # This is a crucial safety step if row order changed
+        # Preserve subject IDs when unnesting; use task row order if curve names are absent.
+        
         if (is.null(names(x))) names(x) = as.character(dt[[idcol]])
 
         tab = as.data.frame(x, unnest = TRUE)
 
-        # 2) Strict Filter: Remove NAs and truncate time
+        # Keep valid measurements recorded at or before the landmark.
         tab = tab[!is.na(tab$arg) & !is.na(tab$value) & tab$arg <= lm_t, , drop = FALSE]
 
-        # --- NEW STEP 2.5: SANITIZE ARGUMENTS ---
-        # 1. Round to 6 decimal places to fix floating point jitter
+        
+        # Round floating-point times before checking for duplicate measurements.
         tab$arg = round(tab$arg, 6)
 
-        # 2. Check for duplicates. If a subject has two values at t=0.5, keep the first one.
-        # This prevents the "(Almost) non-unique" error.
+        # Keep the first value for each subject/time pair; TFD curves require unique time points.
+        
         is_dup = duplicated(tab[, c("id", "arg")])
         if (any(is_dup)) {
           warning(sprintf("Removed %d duplicate time points for feature %s (e.g. ID %s at t=%s)",
                           sum(is_dup), nm, tab$id[which(is_dup)[1]], tab$arg[which(is_dup)[1]]))
           tab = tab[!is_dup, , drop = FALSE]
         }
-        # ----------------------------------------
+        
 
         min_points = self$param_set$values$min_points
         counts = table(as.character(tab$id))
@@ -211,19 +209,20 @@ PipeOpLandmark = R6::R6Class(
         tabs_trunc[[nm]] = tab
       }
 
-      # 3) Drop empty subjects
+      # When requested, retain only subjects meeting min_points for every TFD feature.
       if (drop_empty) {
         dt = dt[as.character(get(idcol)) %in% ids_keep_fun]
         if (nrow(dt) == 0L) stop("No subjects have pre-landmark data.")
       }
 
-      # 4) Rebuild TFD columns, preserving one entry per task ID.
+      # Rebuild every TFD column in the same order as the retained task rows.
       ord_ids = as.character(dt[[idcol]])
       
       for (nm in fun_cols) {
         tab = tabs_trunc[[nm]]
         tab$id = as.character(tab$id)
         
+        # Keep one curve entry per task row so curve and subject IDs stay aligned.
         curve_values = lapply(ord_ids, function(subject_id) {
           obs = tab[tab$id == subject_id, , drop = FALSE]
           
@@ -234,6 +233,7 @@ PipeOpLandmark = R6::R6Class(
           as.numeric(obs$value)
         })
         
+        # numeric(0) preserves the empty argument grid for subjects without retained measurements.
         curve_args = lapply(ord_ids, function(subject_id) {
           obs = tab[tab$id == subject_id, , drop = FALSE]
           
@@ -253,10 +253,10 @@ PipeOpLandmark = R6::R6Class(
         dt[[nm]] = col
       }
 
-      # 5) Rebase Time
+      # Express remaining follow-up relative to the landmark.
       dt[, (time_name) := get(time_name) - lm_t]
 
-      # 6) Finalize
+      
       backend = mlr3::as_data_backend(dt)
       new_task = mlr3proba::TaskSurv$new(
         id      = task$id,
