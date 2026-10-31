@@ -51,4 +51,8 @@ Collate:
     'PipeOpRandomEffectLong.R'
     'pipeline_landmark_long.R'
     'pipeline_landmark_tfd.R'
+    'PipeOpLastValueLong.R'
+    'PipeOpLastValueTFD.R'
+    'PipeOpMeanValueLong.R'
+    'PipeOpMeanValueTFD.R'
     'zzz.R'

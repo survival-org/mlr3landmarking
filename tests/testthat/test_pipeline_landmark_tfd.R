@@ -246,3 +246,83 @@ test_that("TFD pipeline rejects incompatible optional PipeOps", {
     "must have exactly one 'input' and one 'output' channel"
   )
 })
+
+
+test_that("TFD pipeline supports the last-value summary operator", {
+  task = make_pipeline_tfd_task()
+  train_rows = 1:48
+  test_rows = 49:60
+  
+  pipeline = pipeline_landmark_surv_tfd(
+    learner = lrn("surv.coxph"),
+    landmark_time = 2,
+    summary_op = po("last_value_tfd"),
+    drop_empty = FALSE,
+    min_points = 2L,
+    ops = list(
+      po("imputemean"),
+      po("scale")
+    ),
+    graph_learner = TRUE
+  )
+  
+  expect_true(inherits(pipeline, "GraphLearner"))
+  
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(task, row_ids = train_rows)
+    )
+  )
+  
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(task, row_ids = test_rows)
+    )
+  )
+  
+  # Subject 50 is removed because its survival time is before the landmark.
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})
+
+
+test_that("TFD pipeline supports the mean-value summary operator", {
+  task = make_pipeline_tfd_task()
+  train_rows = 1:48
+  test_rows = 49:60
+  
+  pipeline = pipeline_landmark_surv_tfd(
+    learner = lrn("surv.coxph"),
+    landmark_time = 2,
+    summary_op = po("mean_value_tfd"),
+    drop_empty = FALSE,
+    min_points = 2L,
+    ops = list(
+      po("imputemean"),
+      po("scale")
+    ),
+    graph_learner = TRUE
+  )
+  
+  expect_true(inherits(pipeline, "GraphLearner"))
+  
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(task, row_ids = train_rows)
+    )
+  )
+  
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(task, row_ids = test_rows)
+    )
+  )
+  
+  # Subject 50 is removed because its survival time is before the landmark.
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})

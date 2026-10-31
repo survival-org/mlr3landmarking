@@ -2,6 +2,10 @@
 
 export(PipeOpLandmark)
 export(PipeOpLandmarkLong)
+export(PipeOpLastValueLong)
+export(PipeOpLastValueTFD)
+export(PipeOpMeanValueLong)
+export(PipeOpMeanValueTFD)
 export(PipeOpRandomEffect)
 export(PipeOpRandomEffectLong)
 export(pipeline_landmark_surv_long)

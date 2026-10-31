@@ -259,3 +259,101 @@ test_that("Long pipeline rejects incompatible optional PipeOps", {
     "must have exactly one 'input' and one 'output' channel"
   )
 })
+
+
+test_that("Long pipeline supports the last-value summary operator", {
+  dat = make_pipeline_long_task()
+  train_rows = 1:48
+  test_rows = 49:60
+  
+  pipeline = pipeline_landmark_surv_long(
+    learner = lrn("surv.coxph"),
+    long = dat$long,
+    landmark_time = 2,
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    long_features = dat$features,
+    summary_op = po(
+      "last_value_long",
+      long_id_col = "id",
+      long_time_col = "fuptime",
+      feature_cols = dat$features
+    ),
+    min_points = 2L,
+    drop_empty = FALSE,
+    ops = list(
+      po("imputemean"),
+      po("scale")
+    ),
+    graph_learner = TRUE
+  )
+  
+  expect_true(inherits(pipeline, "GraphLearner"))
+  
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(dat$task, row_ids = train_rows)
+    )
+  )
+  
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(dat$task, row_ids = test_rows)
+    )
+  )
+  
+  # Subject 50 is removed because its survival time is before the landmark.
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})
+
+
+test_that("Long pipeline supports the mean-value summary operator", {
+  dat = make_pipeline_long_task()
+  train_rows = 1:48
+  test_rows = 49:60
+  
+  pipeline = pipeline_landmark_surv_long(
+    learner = lrn("surv.coxph"),
+    long = dat$long,
+    landmark_time = 2,
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    long_features = dat$features,
+    summary_op = po(
+      "mean_value_long",
+      long_id_col = "id",
+      long_time_col = "fuptime",
+      feature_cols = dat$features
+    ),
+    min_points = 2L,
+    drop_empty = FALSE,
+    ops = list(
+      po("imputemean"),
+      po("scale")
+    ),
+    graph_learner = TRUE
+  )
+  
+  expect_true(inherits(pipeline, "GraphLearner"))
+  
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(dat$task, row_ids = train_rows)
+    )
+  )
+  
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(dat$task, row_ids = test_rows)
+    )
+  )
+  
+  # Subject 50 is removed because its survival time is before the landmark.
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})
