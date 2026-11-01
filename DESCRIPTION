@@ -55,4 +55,6 @@ Collate:
     'PipeOpLastValueTFD.R'
     'PipeOpMeanValueLong.R'
     'PipeOpMeanValueTFD.R'
+    'PipeOpFunctionalPcaLong.R'
+    'PipeOpFunctionalPcaTFD.R'
     'zzz.R'

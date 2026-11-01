@@ -326,3 +326,44 @@ test_that("TFD pipeline supports the mean-value summary operator", {
   score = prediction$score(msr("surv.cindex"))
   expect_true(is.finite(as.numeric(score[[1L]])))
 })
+
+test_that("TFD pipeline supports functional PCA as a summary operator", {
+  task = make_pipeline_tfd_task()
+  train_rows = 1:48
+  test_rows = 49:60
+
+  pipeline = pipeline_landmark_surv_tfd(
+    learner = lrn("surv.coxph"),
+    landmark_time = 2,
+    summary_op = po(
+      "functional_pca_tfd",
+      interpol = TRUE,
+      grid = "minmax",
+      n_components = 2L
+    ),
+    min_points = 2L,
+    drop_empty = FALSE,
+    ops = list(po("imputemean"), po("scale")),
+    graph_learner = TRUE
+  )
+
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(task, row_ids = train_rows)
+    )
+  )
+
+  fpca = pipeline$graph_model$pipeops[["proba.functional_pca_tfd"]]
+  expect_setequal(names(fpca$state$models), c("marker_a", "marker_b"))
+
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(task, row_ids = test_rows)
+    )
+  )
+
+  expect_s3_class(prediction, "PredictionSurv")
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})

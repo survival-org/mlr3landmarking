@@ -55,8 +55,8 @@ A Graph or GraphLearner, depending on graph_learner.
 \description{
 Builds a graph or GraphLearner that applies landmarking to a survival task
 and optionally summarizes a separate longitudinal table before fitting a
-survival learner. Random effects are one optional summary method, supplied
-by random_effect_long; they are not mandatory.
+survival learner. Optional summaries include random effects, mean values,
+last values, and functional PCA; none is mandatory.
 
 The graph is registered as landmark_surv_long.
 }

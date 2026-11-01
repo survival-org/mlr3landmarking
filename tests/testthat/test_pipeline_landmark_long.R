@@ -357,3 +357,52 @@ test_that("Long pipeline supports the mean-value summary operator", {
   score = prediction$score(msr("surv.cindex"))
   expect_true(is.finite(as.numeric(score[[1L]])))
 })
+
+test_that("Long pipeline supports functional PCA as a summary operator", {
+  dat = make_pipeline_long_task()
+  train_rows = 1:48
+  test_rows = 49:60
+
+  pipeline = pipeline_landmark_surv_long(
+    learner = lrn("surv.coxph"),
+    long = dat$long,
+    landmark_time = 2,
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    long_features = dat$features,
+    summary_op = po(
+      "functional_pca_long",
+      long_id_col = "id",
+      long_time_col = "fuptime",
+      feature_cols = dat$features,
+      min_points = 2L,
+      interpol = TRUE,
+      grid = "minmax",
+      n_components = 2L
+    ),
+    min_points = 2L,
+    drop_empty = FALSE,
+    ops = list(po("imputemean"), po("scale")),
+    graph_learner = TRUE
+  )
+
+  suppressMessages(
+    suppressWarnings(
+      pipeline$train(dat$task, row_ids = train_rows)
+    )
+  )
+
+  fpca = pipeline$graph_model$pipeops[["proba.functional_pca_long"]]
+  expect_setequal(names(fpca$state$fpca$state$models), dat$features)
+
+  prediction = suppressMessages(
+    suppressWarnings(
+      pipeline$predict(dat$task, row_ids = test_rows)
+    )
+  )
+
+  expect_s3_class(prediction, "PredictionSurv")
+  expect_equal(length(prediction$row_ids), length(test_rows) - 1L)
+  score = prediction$score(msr("surv.cindex"))
+  expect_true(is.finite(as.numeric(score[[1L]])))
+})
