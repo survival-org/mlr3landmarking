@@ -7,10 +7,15 @@
   `mlr3pipelines` dictionaries, `testthat` setup and `R-CMD-check` on CI.
 * Removed a leftover `browser()` call in `PipeOpRandomEffect$.prep_tables()`
   that aborted `$train()` in non-interactive sessions.
-* Test status with `{pencal}` and `{survcomp}` installed: 4 passing, 1 failing.
-  The failure is a design question rather than a defect: after landmarking,
-  subjects with no observations of a longitudinal marker before the landmark
-  time make `.check_ids()` abort (`'SGOT': no observations after na.omit for
-  11 subject(s)`). Whether such subjects should be dropped, imputed or fall
-  back to the population mean is open. `lme4` also reports convergence
-  warnings on the test data.
+* Added landmarking pipelines for TFD and separate longitudinal data. Both
+  pipelines support an optional summary operator and optional task-to-task
+  PipeOps before the survival learner.
+* Added mean-value, last-value and functional-PCA summary operators for both
+  TFD and longitudinal data.
+* Added optional interpolation to the functional-PCA operators, with
+  configurable grids and numbers of components. Functional-PCA and interpolation 
+  are based on the mlr3fda package.
+* Applied `min_points` separately to each longitudinal feature. With
+  `drop_empty = FALSE`, subjects below the threshold can be retained with
+  missing summary features for downstream handling.
+* Expanded the operator and pipeline documentation with usage examples.
