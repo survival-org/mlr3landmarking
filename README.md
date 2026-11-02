@@ -17,6 +17,12 @@ observed up to the landmark.
 | `landmark_long` | `PipeOpLandmarkLong` | Survival task plus a separate longitudinal table; filters measurements to the landmark. |
 | `random_effect_tfd` | `PipeOpRandomEffect` | Survival task with TFD features; adds subject-level random intercept and slope features. |
 | `random_effect_long` | `PipeOpRandomEffectLong` | Survival task plus a Long table; adds subject-level random intercept and slope features. |
+| `mean_value_tfd` | `PipeOpMeanValueTFD` | Survival task with TFD features; adds one mean-value feature per functional feature. |
+| `mean_value_long` | `PipeOpMeanValueLong` | Survival task plus a Long table; adds one mean-value feature per selected longitudinal feature. |
+| `last_value_tfd` | `PipeOpLastValueTFD` | Survival task with TFD features; adds the last observed value per functional feature. |
+| `last_value_long` | `PipeOpLastValueLong` | Survival task plus a Long table; adds the last observed value per selected longitudinal feature. |
+| `functional_pca_tfd` | `PipeOpFunctionalPcaTFD` | Survival task with TFD features; extracts functional principal component scores, with optional interpolation. |
+| `functional_pca_long` | `PipeOpFunctionalPcaLong` | Survival task plus a Long table; converts selected measurements to functional curves and extracts FPCA scores. |
 
 ## Pipeline constructors
 
@@ -26,6 +32,28 @@ observed up to the landmark.
 Both constructors allow an optional `summary_op` and optional task-to-task
 PipeOps through `ops`. Set `graph_learner = TRUE` to return a trainable
 GraphLearner.
+
+## Summary methods and measurement requirements
+
+The following summary methods are available for both supported data formats:
+
+- `random_effect_tfd` / `random_effect_long` add subject-specific random intercepts and slopes.
+- `mean_value_tfd` / `mean_value_long` add the mean of the observed values for each feature.
+- `last_value_tfd` / `last_value_long` add the last observed value for each feature.
+- `functional_pca_tfd` / `functional_pca_long` replace curves with FPCA scores. Interpolation can be enabled and configured with `grid`; `n_components` controls the number of scores per feature.
+
+Pass one summary operator through `summary_op`. For example:
+
+```r
+summary_op = po("functional_pca_tfd",
+  interpol = TRUE,
+  grid = "minmax",
+  n_components = 2L
+)
+```
+
+The summary operators process each longitudinal feature separately. `min_points` specifies the minimum number of valid measurements required for a subject and feature. With `drop_empty = TRUE`, the landmark operator removes subjects that do not meet the requirement. With `drop_empty = FALSE`, they are retained and the affected summary features can be `NA`; an imputation PipeOp can be placed in `ops` to handle those values. If `summary_op = NULL`, no longitudinal summary is computed: TFD features are removed, and the separate Long table is not used.
+
 ## Installation
 
 ```r
