@@ -112,3 +112,30 @@ test_that("TFD FPCA applies min_points independently to each feature", {
   expect_true(all(is.na(as.matrix(result[id == 30, ..pc_cols_a]))))
   expect_true(all(is.finite(as.matrix(result[id == 30, ..pc_cols_b]))))
 })
+test_that("TFD FPCA deep-clones fitted interpolation and FPCA operators", {
+  task = make_functional_pca_tfd_case()
+  op = po(
+    "functional_pca_tfd",
+    interpol = TRUE,
+    grid = "minmax",
+    n_components = 2L
+  )
+  op$train(list(task))
+
+  cl = op$clone(deep = TRUE)
+  expect_false(identical(
+    cl$state$models[["marker_a"]]$interpol_op,
+    op$state$models[["marker_a"]]$interpol_op
+  ))
+  expect_false(identical(
+    cl$state$models[["marker_a"]]$fpca_op,
+    op$state$models[["marker_a"]]$fpca_op
+  ))
+
+  original_components = op$state$models[["marker_a"]]$fpca_op$param_set$values$n_components
+  cl$state$models[["marker_a"]]$fpca_op$param_set$values$n_components = original_components + 1L
+  expect_equal(
+    op$state$models[["marker_a"]]$fpca_op$param_set$values$n_components,
+    original_components
+  )
+})

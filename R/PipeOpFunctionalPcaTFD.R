@@ -126,6 +126,21 @@ PipeOpFunctionalPcaTFD = R6::R6Class(
     }
   ),
   private = list(
+    deep_clone = function(name, value) {
+      if (name == "state" && !is.null(value$models)) {
+        value$models = lapply(value$models, function(model) {
+          if (!is.null(model$interpol_op)) {
+            model$interpol_op = model$interpol_op$clone(deep = TRUE)
+          }
+          if (!is.null(model$fpca_op)) {
+            model$fpca_op = model$fpca_op$clone(deep = TRUE)
+          }
+          model
+        })
+      }
+      value
+    },
+
     .train = function(inputs) {
       task = inputs[[1L]]
       id_col = private$.get_id_col(task)

@@ -92,3 +92,29 @@ test_that("Long FPCA reuses its fitted interpolation and FPCA at prediction", {
   expect_true(all(is.na(as.matrix(predicted_data[as.character(id) == "30", ..pc_cols_a]))))
   expect_true(all(is.finite(as.matrix(predicted_data[as.character(id) == "30", ..pc_cols_b]))))
 })
+
+test_that("Long FPCA deep-clones its fitted TFD operator", {
+  dat = make_functional_pca_long_case()
+  op = po(
+    "functional_pca_long",
+    long_id_col = "id",
+    long_time_col = "fuptime",
+    feature_cols = c("marker_a", "marker_b"),
+    min_points = 2L,
+    interpol = TRUE,
+    grid = "minmax",
+    n_components = 2L
+  )
+  op$train(list(dat$task, dat$long))
+
+  cl = op$clone(deep = TRUE)
+  expect_false(identical(cl$state$fpca, op$state$fpca))
+  expect_false(identical(
+    cl$state$fpca$state$models[["marker_a"]]$fpca_op,
+    op$state$fpca$state$models[["marker_a"]]$fpca_op
+  ))
+
+  original_min_points = op$state$fpca$state$min_points
+  cl$state$fpca$state$min_points = original_min_points + 1L
+  expect_equal(op$state$fpca$state$min_points, original_min_points)
+})

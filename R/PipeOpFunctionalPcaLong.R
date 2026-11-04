@@ -136,6 +136,13 @@ PipeOpFunctionalPcaLong = R6::R6Class(
     }
   ),
   private = list(
+    deep_clone = function(name, value) {
+      if (name == "state" && !is.null(value$fpca)) {
+        value$fpca = value$fpca$clone(deep = TRUE)
+      }
+      value
+    },
+
     .train = function(inputs) {
       task = inputs[[1L]]
       long = data.table::as.data.table(inputs[[2L]])
