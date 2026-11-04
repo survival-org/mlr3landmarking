@@ -85,10 +85,15 @@ test_that("PipeOpLandmark filters the risk set and rebases survival time", {
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
-  result = op$train(list(task))[[1L]]
+  expect_warning(
+    { result = op$train(list(task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
+  result = result[[1L]]
   result_data = result$data(cols = c("id", "time", "event"))
   
   # IDs 1 and 2 have time <= 3 and must be removed.
@@ -111,7 +116,11 @@ test_that("PipeOpLandmark filters the risk set and rebases survival time", {
   }
   
   # Predict must apply the trained transformation consistently.
-  predicted = op$predict(list(task))[[1L]]
+  expect_warning(
+    { predicted = op$predict(list(task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
+  predicted = predicted[[1L]]
   predicted_data = predicted$data(cols = c("id", "time", "event"))
   
   expect_equal(predicted_data, result_data)
@@ -126,10 +135,15 @@ test_that("PipeOpLandmark applies min_points according to drop_empty", {
     landmark_time = 3,
     min_points = 2L,
     drop_empty = FALSE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
-  result_keep = op_keep$train(list(task))[[1L]]
+  expect_warning(
+    { result_keep = op_keep$train(list(task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
+  result_keep = result_keep[[1L]]
   keep_data = result_keep$data(cols = "id")
   
   # Subject 3 remains despite having only one serBilir measurement.
@@ -149,10 +163,15 @@ test_that("PipeOpLandmark applies min_points according to drop_empty", {
     landmark_time = 3,
     min_points = 2L,
     drop_empty = TRUE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
-  result_drop = op_drop$train(list(task))[[1L]]
+  expect_warning(
+    { result_drop = op_drop$train(list(task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
+  result_drop = result_drop[[1L]]
   drop_data = result_drop$data(cols = "id")
   
   # Subject 3 fails min_points for serBilir and is removed.
@@ -168,7 +187,8 @@ test_that("PipeOpLandmark preserves empty curves with drop_empty FALSE", {
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
   #result = op$train(list(task))[[1L]]
@@ -201,10 +221,15 @@ test_that("PipeOpLandmark removes empty curves with drop_empty TRUE", {
     landmark_time = 3,
     min_points = 1L,
     drop_empty = TRUE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
-  result = op$train(list(task))[[1L]]
+  expect_warning(
+    { result = op$train(list(task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
+  result = result[[1L]]
   result_ids = as.character(result$data(cols = "id")[["id"]])
   
   # Subject 3 has an empty serBilir curve and must be removed.
@@ -220,7 +245,8 @@ test_that("PipeOpLandmark predicts new rows using the trained landmark time", {
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
   suppressWarnings(op$train(list(task)))
@@ -256,7 +282,8 @@ test_that("PipeOpLandmark preserves task roles and TFD features", {
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
-    process_tfd = TRUE
+    process_tfd = TRUE,
+    cohort_action = "filter"
   )
   
   result = suppressWarnings(
@@ -286,7 +313,7 @@ test_that("PipeOpLandmark errors when no subject is at risk", {
   
   expect_error(
     op$train(list(task)),
-    "No subjects remain at risk"
+    "Landmark cohort validation failed"
   )
 })
 

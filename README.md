@@ -31,7 +31,30 @@ observed up to the landmark.
 
 Both constructors allow an optional `summary_op` and optional task-to-task
 PipeOps through `ops`. Set `graph_learner = TRUE` to return a trainable
-GraphLearner.
+GraphLearner. By default, `cohort_action = "error"` makes the landmark operator
+stop and list the subject IDs that would be removed. Set
+`cohort_action = "filter"` to retain those subjects' existing filtering
+behavior with a warning.
+
+For resampling or benchmarking, prepare the landmark cohort before splitting:
+
+```r
+pipeline = pipeline_landmark_surv_long(
+  learner = lrn("surv.coxph"),
+  long = long,
+  landmark_time = 2,
+  long_features = "marker",
+  min_points = 2L,
+  drop_empty = TRUE,
+  summary_op = po("last_value_long", feature_cols = "marker"),
+  graph_learner = TRUE
+)
+
+task_cohort = prepare_landmark_cohort(task, pipeline)
+split = partition(task_cohort, ratio = 0.8)
+pipeline$train(task_cohort, row_ids = split$train)
+prediction = pipeline$predict(task_cohort, row_ids = split$test)
+```
 
 ## Summary methods and measurement requirements
 
@@ -52,7 +75,15 @@ summary_op = po("functional_pca_tfd",
 )
 ```
 
-The summary operators process each longitudinal feature separately. `min_points` specifies the minimum number of valid measurements required for a subject and feature. With `drop_empty = TRUE`, the landmark operator removes subjects that do not meet the requirement. With `drop_empty = FALSE`, they are retained and the affected summary features can be `NA`; an imputation PipeOp can be placed in `ops` to handle those values. If `summary_op = NULL`, no longitudinal summary is computed: TFD features are removed, and the separate Long table is not used.
+The summary operators process each longitudinal feature separately.
+`min_points` specifies the minimum number of valid measurements required for a
+subject and feature. With `drop_empty = TRUE`, subjects that do not meet this
+requirement are excluded from the prepared cohort. With `drop_empty = FALSE`,
+they remain and affected summary features can be `NA`; an imputation PipeOp can
+be placed in `ops` to handle those values. If `summary_op = NULL`, no
+longitudinal summary is computed: TFD features are removed, and the separate
+Long table is not used. `prepare_landmark_cohort()` applies the configured
+eligibility rules without rebasing follow-up times or transforming trajectories.
 
 ## Installation
 

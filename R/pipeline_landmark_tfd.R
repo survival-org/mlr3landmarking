@@ -21,8 +21,13 @@
 #' If summary_op is NULL, tfd_irreg and tfd_reg features are removed after
 #' landmarking and longitudinal measurement requirements do not affect subject
 #' selection. If summary_op is supplied, curves are truncated at the landmark.
-#' drop_empty and min_points control eligibility. If summary_op has a
-#' min_points parameter, the pipeline sets it to min_points.
+#' With the default \code{cohort_action = "error"}, use
+#' \code{prepare_landmark_cohort(task, pipeline)} before resampling to select
+#' subjects at risk and, when \code{drop_empty = TRUE}, subjects meeting
+#' \code{min_points}. The pipeline then checks this assumption. Set
+#' \code{cohort_action = "filter"} to filter subjects inside the pipeline with
+#' a warning. If summary_op has a min_points parameter, the pipeline sets it
+#' to min_points.
 #'
 #' Every operator in ops must accept one Task on input and return one Task on
 #' output. These operators run in order after summary_op, or after TFD-feature
@@ -33,11 +38,15 @@
 #' @param summary_op Optional task-to-task PipeOp applied after landmarking.
 #' It must accept and return a Task. If NULL, TFD features are removed.
 #' Default is NULL.
-#' @param drop_empty If TRUE, subjects below min_points are removed when TFD
-#' processing is enabled. Has no effect when summary_op is NULL. Default is TRUE.
+#' @param drop_empty If TRUE, subjects below min_points are ineligible when TFD
+#' processing is enabled. Used for filtering with cohort_action = "filter";
+#' has no effect when summary_op is NULL. Default is TRUE.
 #' @param min_points Minimum valid measurements required per subject and TFD
 #' feature up to and including the landmark. Used when summary_op is supplied.
 #' Default is 1.
+#' @param cohort_action Action when landmarking would exclude subjects.
+#' \code{"error"} stops and reports the affected IDs. \code{"filter"} filters
+#' them and warns. Default is \code{"error"}.
 #' @param ops List of optional task-to-task PipeOps applied after summary_op
 #' or after TFD-feature removal. Default is list().
 #' @param graph_learner If TRUE, return a GraphLearner; otherwise return a
@@ -98,6 +107,7 @@ pipeline_landmark_surv_tfd = function(
     summary_op = NULL,
     drop_empty    = TRUE,
     min_points = 1L,
+    cohort_action = "error",
     ops = list(),
     graph_learner = FALSE
 ){
@@ -109,7 +119,8 @@ pipeline_landmark_surv_tfd = function(
     landmark_time = landmark_time,
     drop_empty = drop_empty,
     min_points = min_points,
-    process_tfd = !is.null(summary_op)
+    process_tfd = !is.null(summary_op),
+    cohort_action = cohort_action
   )
   
   po_lr = po("learner", learner, id = learner$id)

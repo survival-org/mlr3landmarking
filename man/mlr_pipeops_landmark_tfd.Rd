@@ -14,6 +14,11 @@ When process_tfd is TRUE, tfd_irreg and tfd_reg features are restricted to
 observations at or before the landmark and reconstructed in task row order.
 When process_tfd is FALSE, functional processing is skipped and task
 features are passed through unchanged.
+
+By default, the PipeOp errors if it would remove subjects from the landmark
+cohort. Use \code{prepare_landmark_cohort()} before resampling. Set
+\code{cohort_action = "filter"} to retain the previous filtering behavior
+with a warning.
 }
 \details{
 The task must have exactly one subject identifier in task$col_roles$group.
@@ -29,13 +34,16 @@ represented as missing functional entries.
 \item{landmark_time (numeric(1))}{Non-negative landmark time. Subjects with
 survival time less than or equal to this value are removed.}
 \item{drop_empty (logical(1))}{Whether to remove subjects that fail
-min_points for any functional feature. Used when process_tfd is TRUE.}
+min_points for any functional feature. Used when process_tfd is TRUE and
+cohort_action is \code{filter}.}
 \item{process_tfd (logical(1))}{Whether to truncate and reconstruct TFD
 feature columns. If FALSE, only risk-set filtering and survival-time
 rebasing are performed.}
 \item{min_points (integer(1))}{Minimum valid observations per subject and
 functional feature when process_tfd is TRUE.}
-\item{strict (logical(1))}{Currently has no effect.}
+\item{cohort_action (character(1))}{Action when subjects would be removed
+from the landmark cohort. \code{error} stops with their IDs; \code{filter}
+removes them and warns. Default is \code{error}.}
 }
 }
 

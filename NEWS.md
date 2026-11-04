@@ -19,3 +19,8 @@
   `drop_empty = FALSE`, subjects below the threshold can be retained with
   missing summary features for downstream handling.
 * Expanded the operator and pipeline documentation with usage examples.
+* Added `prepare_landmark_cohort()` to select eligible subjects before
+  resampling or benchmarking. Landmark pipelines now default to
+  `cohort_action = "error"` and report the IDs excluded by risk-set or
+  `min_points` requirements. Set `cohort_action = "filter"` to filter within
+  the pipeline with a warning.

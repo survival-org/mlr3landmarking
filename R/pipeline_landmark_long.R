@@ -23,8 +23,13 @@
 #' If summary_op is supplied, long must be a data.frame or data.table and the
 #' operator must accept task and long input channels and return a Task. The
 #' landmark_long operator filters measurements to times at or before the
-#' landmark. drop_empty and min_points control its eligibility filtering. If
-#' summary_op has a min_points parameter, the pipeline sets it to min_points.
+#' landmark. With the default \code{cohort_action = "error"}, use
+#' \code{prepare_landmark_cohort(task, pipeline)} before resampling to select
+#' subjects at risk and, when \code{drop_empty = TRUE}, subjects meeting
+#' \code{min_points}. The pipeline then checks this assumption. Set
+#' \code{cohort_action = "filter"} to filter subjects inside the pipeline with
+#' a warning. If summary_op has a min_points parameter, the pipeline sets it
+#' to min_points.
 #'
 #' Every operator in ops must accept one Task on input and return one Task on
 #' output. These operators run in order after summary_op, or directly after
@@ -38,8 +43,12 @@
 #' @param long_time_col Measurement-time column in long. Default is fuptime.
 #' @param min_points Minimum non-missing measurements required per subject
 #' and feature by the landmark and, when supported, by summary_op. Default is 1.
-#' @param drop_empty If TRUE, landmark_long removes subjects failing min_points
-#' for any selected feature. Default is TRUE.
+#' @param drop_empty If TRUE, subjects failing min_points for any selected
+#' feature are ineligible. Used for filtering with cohort_action = "filter".
+#' Default is TRUE.
+#' @param cohort_action Action when landmarking would exclude subjects.
+#' \code{"error"} stops and reports the affected IDs. \code{"filter"} filters
+#' them and warns. Default is \code{"error"}.
 #' @param long_features Feature columns used by landmark_long. If NULL,
 #' numeric columns other than ID and time are detected automatically.
 #' @param summary_op Optional PipeOp with task and long inputs and one Task
@@ -106,6 +115,7 @@ pipeline_landmark_surv_long = function(
     long_time_col = "fuptime",
     min_points    = 1,
     drop_empty    = TRUE,
+    cohort_action = "error",
     long_features = NULL,
     summary_op    = NULL,
     ops           = list(),
@@ -123,7 +133,8 @@ pipeline_landmark_surv_long = function(
     po_lm = po(
       "landmark_tfd",
       landmark_time = landmark_time,
-      process_tfd = FALSE
+      process_tfd = FALSE,
+      cohort_action = cohort_action
     )
     
     gr$add_pipeop(po_lm)
@@ -147,7 +158,8 @@ pipeline_landmark_surv_long = function(
       long_time_col = long_time_col,
       min_points = min_points,
       drop_empty = drop_empty,
-      long_features = long_features
+      long_features = long_features,
+      cohort_action = cohort_action
     )
     
     gr$add_pipeop(po_lm)

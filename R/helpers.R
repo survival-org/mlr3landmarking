@@ -88,3 +88,151 @@ create_grlrn = function(gr, graph_learner = FALSE) {
   
   invisible(op)
 }
+
+.format_landmark_ids = function(ids) {
+  paste(sprintf("'%s'", unique(as.character(ids))), collapse = ", ")
+}
+
+.handle_landmark_cohort_exclusions = function(action, landmark_time,
+    ids_not_at_risk = character(), below_by_feature = list(), min_points = NULL) {
+  below_by_feature = Filter(function(ids) length(ids) > 0L, below_by_feature)
+  if (!length(ids_not_at_risk) && !length(below_by_feature)) {
+    return(invisible(NULL))
+  }
+
+  format_ids = .format_landmark_ids
+
+  details = character()
+  if (length(ids_not_at_risk)) {
+    details = c(details, sprintf(
+      "Not at risk at landmark_time = %s (missing time or time <= landmark_time) ids: %s",
+      format(landmark_time), format_ids(ids_not_at_risk)
+    ))
+  }
+  if (length(below_by_feature)) {
+    for (feature in names(below_by_feature)) {
+      ids = below_by_feature[[feature]]
+      if (length(ids)) {
+        details = c(details, sprintf(
+          "Fewer than min_points = %s valid measurements for feature '%s' ids: %s",
+          min_points, feature, format_ids(ids)
+        ))
+      }
+    }
+  }
+
+  if (identical(action, "error")) {
+    message = paste(
+      "Landmark cohort validation failed.",
+      paste0("- ", details, collapse = "\n"),
+      "Prepare the cohort before partitioning with prepare_landmark_cohort(task, pipeline),",
+      "or set cohort_action = 'filter' to filter these subjects with a warning.",
+      sep = "\n"
+    )
+    stop(message, call. = FALSE)
+  }
+
+  message = paste(
+    "Subjects were filtered inside the landmark pipeline.",
+    paste0("- ", details, collapse = "\n"),
+    "This prediction covers only the remaining subjects. Use",
+    "prepare_landmark_cohort(task, pipeline) before partitioning to fix the cohort first.",
+    sep = "\n"
+  )
+  condition = structure(
+    list(message = message, call = NULL),
+    class = c("mlr3landmarking_cohort_warning", "warning", "condition")
+  )
+  warning(condition)
+  invisible(NULL)
+}
+
+#' Prepare a Task for Landmark Resampling
+#'
+#' Selects the landmark cohort configured in a landmark pipeline before the
+#' task is split for resampling. The returned task retains the original
+#' survival times and longitudinal data; landmark-time rebasing and summary
+#' computation are still performed by the pipeline.
+#'
+#' @param task A TaskSurv with one subject identifier in its group role.
+#' @param pipeline An untrained landmark Graph or GraphLearner created by
+#'   `pipeline_landmark_surv_long()` or `pipeline_landmark_surv_tfd()`.
+#'
+#' @return A cloned TaskSurv containing only subjects eligible for the
+#'   configured landmark cohort.
+#' @export
+#'
+#' @examples
+#' library(mlr3)
+#' library(mlr3proba)
+#' library(mlr3pipelines)
+#' library(mlr3landmarking)
+#' library(data.table)
+#'
+#' set.seed(1)
+#' ids = 1:20
+#' task = TaskSurv$new(
+#'   "cohort_example",
+#'   data.table(
+#'     id = ids,
+#'     time = runif(length(ids), 1, 10),
+#'     event = rep(c(1, 0), length.out = length(ids)),
+#'     x = rnorm(length(ids))
+#'   ),
+#'   time = "time",
+#'   event = "event"
+#' )
+#' task$col_roles$group = "id"
+#' pipeline = pipeline_landmark_surv_tfd(
+#'   learner = lrn("surv.coxph"),
+#'   landmark_time = 2,
+#'   summary_op = NULL,
+#'   graph_learner = TRUE
+#' )
+#' task_cohort = prepare_landmark_cohort(task, pipeline)
+#' split = partition(task_cohort, ratio = 0.8)
+prepare_landmark_cohort = function(task, pipeline) {
+  checkmate::assert_r6(task, classes = "Task")
+
+  if (inherits(pipeline, "GraphLearner")) {
+    graph = pipeline$graph
+  } else if (inherits(pipeline, "Graph")) {
+    graph = pipeline
+  } else {
+    stop("'pipeline' must be a Graph or GraphLearner landmark pipeline.", call. = FALSE)
+  }
+
+  landmark_ops = Filter(function(op) {
+    inherits(op, "PipeOpLandmark") || inherits(op, "PipeOpLandmarkLong")
+  }, graph$pipeops)
+  if (length(landmark_ops) != 1L) {
+    stop("'pipeline' must contain exactly one supported landmark PipeOp.", call. = FALSE)
+  }
+
+  id_col = task$col_roles$group
+  if (length(id_col) != 1L) {
+    stop("'task' must have exactly one subject identifier in col_roles$group.", call. = FALSE)
+  }
+  task_ids = as.character(task$data(cols = id_col)[[id_col]])
+  if (anyNA(task_ids) || anyDuplicated(task_ids)) {
+    stop("The subject identifier must be non-missing and unique within 'task'.", call. = FALSE)
+  }
+
+  landmark_op = landmark_ops[[1L]]$clone(deep = TRUE)
+  if (!("cohort_action" %in% landmark_op$param_set$ids())) {
+    stop("The landmark PipeOp does not support cohort preparation; rebuild the pipeline with the current package version.", call. = FALSE)
+  }
+  landmark_op$param_set$values$cohort_action = "filter"
+
+  result = withCallingHandlers(
+    landmark_op$train(list(task)),
+    mlr3landmarking_cohort_warning = function(w) invokeRestart("muffleWarning")
+  )
+  selected_task = result[[1L]]
+  selected_ids = as.character(selected_task$data(cols = id_col)[[id_col]])
+  keep_rows = task$row_ids[task_ids %in% selected_ids]
+
+  task_cohort = task$clone(deep = TRUE)
+  task_cohort$filter(keep_rows)
+  task_cohort
+}

@@ -21,6 +21,11 @@ observations for every selected feature. If drop_empty is FALSE, subjects
 remain in the task when at least one filtered Long row exists overall;
 missing measurements are not fabricated. The PipeOp stops if the filtered
 Long table has no rows at all, regardless of drop_empty.
+
+By default, the PipeOp errors if it would remove subjects from the landmark
+cohort. Use \code{prepare_landmark_cohort()} before resampling. Set
+\code{cohort_action = "filter"} to retain the previous filtering behavior
+with a warning.
 }
 \section{Parameters}{
 
@@ -29,7 +34,8 @@ Long table has no rows at all, regardless of drop_empty.
 survival time less than or equal to it are removed; remaining times are
 rebased by subtracting it.}
 \item{drop_empty (logical(1))}{Whether to remove subjects failing
-min_points for one or more selected features. Default is TRUE.}
+min_points for one or more selected features when
+\code{cohort_action = "filter"}. Default is TRUE.}
 \item{min_points (integer(1))}{Minimum non-missing measurements per subject
 and feature, counted up to and including the landmark. Default is 1.}
 \item{long (data.frame or data.table)}{Longitudinal data containing the
@@ -39,6 +45,9 @@ configured ID, time, and feature columns.}
 Default is fuptime.}
 \item{long_features (character)}{Feature columns to retain. If NULL,
 numeric columns except ID and time are detected automatically.}
+\item{cohort_action (character(1))}{Action when subjects would be removed
+from the landmark cohort. \code{error} stops with their IDs; \code{filter}
+removes them and warns. Default is \code{error}.}
 }
 }
 

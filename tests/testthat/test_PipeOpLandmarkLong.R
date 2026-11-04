@@ -46,7 +46,8 @@ make_landmark_long_op = function(
     landmark_time = 3,
     min_points = 1L,
     drop_empty = FALSE,
-    long_features = c("serBilir", "albumin")
+    long_features = c("serBilir", "albumin"),
+    cohort_action = "filter"
 ) {
   po(
     "landmark_long",
@@ -56,7 +57,8 @@ make_landmark_long_op = function(
     long_time_col = "fuptime",
     long_features = long_features,
     min_points = min_points,
-    drop_empty = drop_empty
+    drop_empty = drop_empty,
+    cohort_action = cohort_action
   )
 }
 
@@ -65,7 +67,10 @@ test_that("PipeOpLandmarkLong filters the risk set and rebases survival time", {
   dat = make_landmark_long_data()
   op = make_landmark_long_op(dat$task, dat$long)
   
-  result = op$train(list(dat$task))
+  expect_warning(
+    { result = op$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   
   task_out = result[[1L]]
   long_out = result[[2L]]
@@ -100,7 +105,10 @@ test_that("PipeOpLandmarkLong applies min_points according to drop_empty", {
     drop_empty = FALSE
   )
   
-  result_keep = op_keep$train(list(dat$task))
+  expect_warning(
+    { result_keep = op_keep$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   task_keep = result_keep[[1L]]
   long_keep = result_keep[[2L]]
   
@@ -124,7 +132,10 @@ test_that("PipeOpLandmarkLong applies min_points according to drop_empty", {
     drop_empty = TRUE
   )
   
-  result_drop = op_drop$train(list(dat$task))
+  expect_warning(
+    { result_drop = op_drop$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   task_drop = result_drop[[1L]]
   long_drop = result_drop[[2L]]
   
@@ -150,7 +161,10 @@ test_that("PipeOpLandmarkLong keeps at-risk subjects without long rows when drop
     drop_empty = FALSE
   )
   
-  result = op$train(list(dat$task))
+  expect_warning(
+    { result = op$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   task_out = result[[1L]]
   long_out = result[[2L]]
   
@@ -176,7 +190,10 @@ test_that("PipeOpLandmarkLong removes subjects without long rows when drop_empty
     drop_empty = TRUE
   )
   
-  result = op$train(list(dat$task))
+  expect_warning(
+    { result = op$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   task_out = result[[1L]]
   long_out = result[[2L]]
   
@@ -192,7 +209,10 @@ test_that("PipeOpLandmarkLong predicts new rows using the trained configuration"
   dat = make_landmark_long_data()
   op = make_landmark_long_op(dat$task, dat$long)
   
-  op$train(list(dat$task))
+  expect_warning(
+    op$train(list(dat$task)),
+    "Subjects were filtered inside the landmark pipeline"
+  )
   
   task_test = dat$task$clone(deep = TRUE)
   task_test$filter(c(4L, 5L))
@@ -216,7 +236,10 @@ test_that("PipeOpLandmarkLong preserves task roles and output columns", {
   dat = make_landmark_long_data()
   op = make_landmark_long_op(dat$task, dat$long)
   
-  result = op$train(list(dat$task))
+  expect_warning(
+    { result = op$train(list(dat$task)) },
+    "Subjects were filtered inside the landmark pipeline"
+  )
   task_out = result[[1L]]
   long_out = result[[2L]]
   
@@ -235,12 +258,13 @@ test_that("PipeOpLandmarkLong errors when no subject is at risk", {
   op = make_landmark_long_op(
     dat$task,
     dat$long,
-    landmark_time = 10
+    landmark_time = 10,
+    cohort_action = "error"
   )
   
   expect_error(
     op$train(list(dat$task)),
-    "No subjects remain at risk"
+    "Landmark cohort validation failed"
   )
 })
 

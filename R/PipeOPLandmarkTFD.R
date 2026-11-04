@@ -13,6 +13,11 @@
 #' When process_tfd is FALSE, functional processing is skipped and task
 #' features are passed through unchanged.
 #'
+#' By default, the PipeOp errors if it would remove subjects from the landmark
+#' cohort. Use \code{prepare_landmark_cohort()} before resampling. Set
+#' \code{cohort_action = "filter"} to retain the previous filtering behavior
+#' with a warning.
+#'
 #' @details
 #' The task must have exactly one subject identifier in task$col_roles$group.
 #' The first survival target is interpreted as time and the second as event.
@@ -26,13 +31,16 @@
 #' \item{landmark_time (numeric(1))}{Non-negative landmark time. Subjects with
 #' survival time less than or equal to this value are removed.}
 #' \item{drop_empty (logical(1))}{Whether to remove subjects that fail
-#' min_points for any functional feature. Used when process_tfd is TRUE.}
+#' min_points for any functional feature. Used when process_tfd is TRUE and
+#' cohort_action is \code{filter}.}
 #' \item{process_tfd (logical(1))}{Whether to truncate and reconstruct TFD
 #' feature columns. If FALSE, only risk-set filtering and survival-time
 #' rebasing are performed.}
 #' \item{min_points (integer(1))}{Minimum valid observations per subject and
 #' functional feature when process_tfd is TRUE.}
-#' \item{strict (logical(1))}{Currently has no effect.}
+#' \item{cohort_action (character(1))}{Action when subjects would be removed
+#' from the landmark cohort. \code{error} stops with their IDs; \code{filter}
+#' removes them and warns. Default is \code{error}.}
 #' }
 #'
 #' @param id PipeOp identifier. Defaults to proba.landmark_tfd.
@@ -89,7 +97,11 @@ PipeOpLandmark = R6::R6Class(
           landmark_time = paradox::p_dbl(lower = 0, tags = c("train", "predict")),
           drop_empty    = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
           process_tfd = paradox::p_lgl(init = TRUE, tags = c("train", "predict")),
-          min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict"))
+          min_points = paradox::p_int(lower = 1, init = 1, tags = c("train", "predict")),
+          cohort_action = paradox::p_fct(
+            levels = c("error", "filter"), init = "error",
+            tags = c("train", "predict")
+          )
         ),
         input  = data.table::data.table(name = "input",  train = "Task", predict = "Task"),
         output = data.table::data.table(name = "output", train = "Task", predict = "Task"),
@@ -104,16 +116,18 @@ PipeOpLandmark = R6::R6Class(
       task = inputs[[1L]]
       lm_t = self$param_set$values$landmark_time
       checkmate::assert_number(lm_t, lower = 0, finite = TRUE)
+      cohort_action = self$param_set$values$cohort_action
 
       idcol = private$.get_id_col(task)
       funs  = private$.tfd_cols(task)
 
-      new_task = private$.landmark_transform(task, lm_t, idcol, funs)
+      new_task = private$.landmark_transform(task, lm_t, idcol, funs, cohort_action)
 
       self$state = list(
         landmark_time = lm_t,
         id_col        = idcol,
-        fun_cols      = funs
+        fun_cols      = funs,
+        cohort_action = cohort_action
       )
       list(new_task)
     },
@@ -122,11 +136,13 @@ PipeOpLandmark = R6::R6Class(
       task = inputs[[1L]]
       st   = self$state
       if (is.null(st$landmark_time)) stop("PipeOpLandmark was not trained.")
-      new_task = private$.landmark_transform(task, st$landmark_time, st$id_col, st$fun_cols)
+      new_task = private$.landmark_transform(
+        task, st$landmark_time, st$id_col, st$fun_cols, st$cohort_action
+      )
       list(new_task)
     },
 
-    .landmark_transform = function(task, lm_t, idcol, fun_cols) {
+    .landmark_transform = function(task, lm_t, idcol, fun_cols, cohort_action) {
       process_tfd = self$param_set$values$process_tfd
       
       if (!process_tfd) {
@@ -135,10 +151,20 @@ PipeOpLandmark = R6::R6Class(
         
         time_name = task$target_names[1L]
         event_name = task$target_names[2L]
-        
-        dt = dt[get(time_name) > lm_t]
+
+        ids_all = as.character(dt[[idcol]])
+        at_risk = !is.na(dt[[time_name]]) & dt[[time_name]] > lm_t
+        ids_not_at_risk = ids_all[!at_risk]
+        .handle_landmark_cohort_exclusions(
+          cohort_action, lm_t, ids_not_at_risk = ids_not_at_risk
+        )
+        dt = dt[at_risk]
         if (nrow(dt) == 0L) {
-          stop("No subjects remain at risk at landmark_time = ", lm_t, ".")
+          stop(
+            "No subjects remain at risk at the landmark time. Excluded IDs: ",
+            .format_landmark_ids(ids_not_at_risk),
+            call. = FALSE
+          )
         }
         
         dt[, (time_name) := get(time_name) - lm_t]
@@ -169,18 +195,31 @@ PipeOpLandmark = R6::R6Class(
       event_name = task$target_names[2L]
 
       # Keep only subjects whose observed follow-up extends beyond the landmark.
-      dt = dt[get(time_name) > lm_t]
-      if (nrow(dt) == 0L) stop("No subjects remain at risk at landmark_time = ", lm_t, ".")
+      ids_all = as.character(dt[[idcol]])
+      at_risk = !is.na(dt[[time_name]]) & dt[[time_name]] > lm_t
+      ids_not_at_risk = ids_all[!at_risk]
+      if (!any(at_risk)) {
+        .handle_landmark_cohort_exclusions(
+          cohort_action, lm_t, ids_not_at_risk = ids_not_at_risk
+        )
+        stop(
+          "No subjects remain at risk at the landmark time. Excluded IDs: ",
+          .format_landmark_ids(ids_not_at_risk),
+          call. = FALSE
+        )
+      }
+      dt = dt[at_risk]
 
       ids_keep_fun = as.character(dt[[idcol]])
+      ids_at_risk = ids_keep_fun
+      below_by_feature = list()
       tabs_trunc = setNames(vector("list", length(fun_cols)), fun_cols)
 
       for (nm in fun_cols) {
         x   = dt[[nm]]
 
-        # Preserve subject IDs when unnesting; use task row order if curve names are absent.
-        
-        if (is.null(names(x))) names(x) = as.character(dt[[idcol]])
+        # Align each curve with its subject using the current task row order.
+        names(x) = as.character(dt[[idcol]])
 
         tab = as.data.frame(x, unnest = TRUE)
 
@@ -204,15 +243,31 @@ PipeOpLandmark = R6::R6Class(
         min_points = self$param_set$values$min_points
         counts = table(as.character(tab$id))
         ids_with_data = names(counts[counts >= min_points])
+        below_by_feature[[nm]] = setdiff(ids_at_risk, ids_with_data)
         ids_keep_fun = intersect(ids_keep_fun, ids_with_data)
         
         tabs_trunc[[nm]] = tab
       }
 
+      if (!drop_empty) below_by_feature = list()
+      .handle_landmark_cohort_exclusions(
+        cohort_action,
+        lm_t,
+        ids_not_at_risk = ids_not_at_risk,
+        below_by_feature = below_by_feature,
+        min_points = self$param_set$values$min_points
+      )
+
       # When requested, retain only subjects meeting min_points for every TFD feature.
       if (drop_empty) {
         dt = dt[as.character(get(idcol)) %in% ids_keep_fun]
-        if (nrow(dt) == 0L) stop("No subjects have pre-landmark data.")
+        if (nrow(dt) == 0L) {
+          stop(
+            "No subjects meet min_points for every functional feature. Excluded IDs: ",
+            .format_landmark_ids(ids_at_risk),
+            call. = FALSE
+          )
+        }
       }
 
       # Rebuild every TFD column in the same order as the retained task rows.

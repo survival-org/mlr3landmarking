@@ -92,6 +92,7 @@ test_that("TFD pipeline without a summary operator trains and predicts on held-o
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = NULL,
     drop_empty = TRUE,
     ops = list(po("scale")),
@@ -128,6 +129,7 @@ test_that("TFD pipeline with random effects and imputation trains and predicts",
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po("random_effect_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
@@ -168,6 +170,7 @@ test_that("TFD pipeline with drop_empty TRUE removes subjects below min_points",
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po("random_effect_tfd"),
     drop_empty = TRUE,
     min_points = 2L,
@@ -199,6 +202,7 @@ test_that("TFD pipeline returns a Graph when graph_learner is FALSE", {
   graph = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = NULL,
     graph_learner = FALSE
   )
@@ -211,6 +215,7 @@ test_that("TFD pipeline passes min_points to the summary operator", {
   graph = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po("random_effect_tfd", min_points = 1L),
     min_points = 2L,
     graph_learner = FALSE
@@ -256,6 +261,7 @@ test_that("TFD pipeline supports the last-value summary operator", {
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po("last_value_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
@@ -296,6 +302,7 @@ test_that("TFD pipeline supports the mean-value summary operator", {
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po("mean_value_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
@@ -335,6 +342,7 @@ test_that("TFD pipeline supports functional PCA as a summary operator", {
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
+    cohort_action = "filter",
     summary_op = po(
       "functional_pca_tfd",
       interpol = TRUE,
