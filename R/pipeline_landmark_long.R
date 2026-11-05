@@ -53,8 +53,9 @@
 #' numeric columns other than ID and time are detected automatically.
 #' @param summary_op Optional PipeOp with task and long inputs and one Task
 #' output. NULL disables longitudinal summarization. Default is NULL.
-#' @param ops List of optional task-to-task PipeOps applied after landmarking
-#' or summary_op. Default is list().
+#' @param ops Optional task-to-task Graph composed with `%>>%`. It must
+#' have one Task input and one Task output. If NULL, no extra operators are
+#' applied. Default is NULL.
 #' @param graph_learner If TRUE, return a GraphLearner; otherwise return a
 #' Graph. Default is FALSE.
 #'
@@ -98,7 +99,7 @@
 #'   summary_op = po("random_effect_long", feature_cols = "marker"),
 #'   min_points = 3L,
 #'   drop_empty = TRUE,
-#'   ops = list(po("scale")),
+#'   ops = po("imputemean") %>>% po("scale"),
 #'   graph_learner = TRUE
 #' )
 #' split = partition(task, ratio = 0.8)
@@ -118,7 +119,7 @@ pipeline_landmark_surv_long = function(
     cohort_action = "error",
     long_features = NULL,
     summary_op    = NULL,
-    ops           = list(),
+    ops           = NULL,
     graph_learner = FALSE
 ) {
   assert_learner(learner, task_type = "surv")
@@ -138,7 +139,6 @@ pipeline_landmark_surv_long = function(
     )
     
     gr$add_pipeop(po_lm)
-    previous = po_lm$id
   } else {
     # A longitudinal summary operator needs both the task and Long table.
     checkmate::assert_data_frame(long, null.ok = FALSE)
@@ -176,33 +176,14 @@ pipeline_landmark_surv_long = function(
       src_channel = "long",
       dst_channel = "long"
     )
-    
-    previous = summary_op$id
   }
   
-  # Validate optional task-to-task operators before adding them to the graph.
-  checkmate::assert_list(ops)
-  for (op in ops) {
-    .assert_task_to_task_op(op)
+  if (!is.null(ops)) {
+    .assert_task_to_task_graph(ops)
+    gr = mlr3pipelines::`%>>%`(gr, ops)
   }
-  
-  for (op in ops) {
-    gr$add_pipeop(op)
-    gr$add_edge(
-      previous, op$id,
-      src_channel = "output",
-      dst_channel = "input"
-    )
-    previous = op$id
-  }
-  
-  gr$add_pipeop(po_lr)
-  gr$add_edge(
-    previous, po_lr$id,
-    src_channel = "output",
-    dst_channel = "input"
-  )
 
+  gr = mlr3pipelines::`%>>%`(gr, po_lr)
   create_grlrn(gr, graph_learner)
 }
 

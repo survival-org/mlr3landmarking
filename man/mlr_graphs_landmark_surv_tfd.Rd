@@ -12,7 +12,7 @@ pipeline_landmark_surv_tfd(
   drop_empty = TRUE,
   min_points = 1L,
   cohort_action = "error",
-  ops = list(),
+  ops = NULL,
   graph_learner = FALSE
 )
 }
@@ -37,8 +37,9 @@ Default is 1.}
 \code{"error"} stops and reports the affected IDs. \code{"filter"} filters
 them and warns. Default is \code{"error"}.}
 
-\item{ops}{List of optional task-to-task PipeOps applied after summary_op
-or after TFD-feature removal. Default is list().}
+\item{ops}{Optional task-to-task Graph composed with \verb{\%>>\%}. It must
+have one Task input and one Task output. If NULL, no extra operators are
+applied. Default is NULL.}
 
 \item{graph_learner}{If TRUE, return a GraphLearner; otherwise return a
 Graph. Default is FALSE.}
@@ -112,7 +113,7 @@ pipeline = pipeline_landmark_surv_tfd(
   summary_op = po("random_effect_tfd", min_points = 3L),
   min_points = 3L,
   drop_empty = TRUE,
-  ops = list(po("scale")),
+  ops = po("imputemean") \%>>\% po("scale"),
   graph_learner = TRUE
 )
 split = partition(task, ratio = 0.8)

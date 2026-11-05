@@ -95,7 +95,7 @@ test_that("TFD pipeline without a summary operator trains and predicts on held-o
     cohort_action = "filter",
     summary_op = NULL,
     drop_empty = TRUE,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -133,10 +133,7 @@ test_that("TFD pipeline with random effects and imputation trains and predicts",
     summary_op = po("random_effect_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -174,7 +171,7 @@ test_that("TFD pipeline with drop_empty TRUE removes subjects below min_points",
     summary_op = po("random_effect_tfd"),
     drop_empty = TRUE,
     min_points = 2L,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -240,15 +237,15 @@ test_that("TFD pipeline rejects summary operators with incompatible channels", {
 })
 
 
-test_that("TFD pipeline rejects incompatible optional PipeOps", {
+test_that("TFD pipeline rejects an incompatible optional task graph", {
   expect_error(
     pipeline_landmark_surv_tfd(
       learner = lrn("surv.coxph"),
       landmark_time = 2,
       summary_op = NULL,
-      ops = list(po("random_effect_long"))
+      ops = po("random_effect_long") %>>% po("scale")
     ),
-    "must have exactly one 'input' and one 'output' channel"
+    "must have exactly one Task input and one Task output"
   )
 })
 
@@ -265,10 +262,7 @@ test_that("TFD pipeline supports the last-value summary operator", {
     summary_op = po("last_value_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -306,10 +300,7 @@ test_that("TFD pipeline supports the mean-value summary operator", {
     summary_op = po("mean_value_tfd"),
     drop_empty = FALSE,
     min_points = 2L,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -351,7 +342,7 @@ test_that("TFD pipeline supports functional PCA as a summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = list(po("imputemean"), po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
 

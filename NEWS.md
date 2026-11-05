@@ -36,3 +36,6 @@
   `cohort_action = "filter"`, a warning reports that predictions omit subjects.
   Use `prepare_landmark_cohort()` before resampling or benchmarking to define
   the cohort consistently.
+* Changed `ops` in the landmark pipeline constructors to accept an optional
+  task-to-task Graph composed with `%>>%`; use `NULL` when no extra
+  operators are needed.

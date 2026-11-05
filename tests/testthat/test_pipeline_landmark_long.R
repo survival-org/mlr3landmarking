@@ -71,7 +71,7 @@ test_that("Long pipeline without a summary operator needs no long table", {
     cohort_action = "filter",
     summary_op = NULL,
     drop_empty = TRUE,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -118,10 +118,7 @@ test_that("Long pipeline with random effects and imputation trains and predicts"
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -168,7 +165,7 @@ test_that("Long pipeline with drop_empty TRUE removes subjects below min_points"
     ),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -246,7 +243,7 @@ test_that("Long pipeline rejects a summary operator with incompatible channels",
 })
 
 
-test_that("Long pipeline rejects incompatible optional PipeOps", {
+test_that("Long pipeline rejects an incompatible optional task graph", {
   dat = make_pipeline_long_task()
   
   expect_error(
@@ -259,9 +256,9 @@ test_that("Long pipeline rejects incompatible optional PipeOps", {
         "random_effect_long",
         feature_cols = dat$features
       ),
-      ops = list(po("random_effect_long"))
+      ops = po("random_effect_long") %>>% po("scale")
     ),
-    "must have exactly one 'input' and one 'output' channel"
+    "must have exactly one Task input and one Task output"
   )
 })
 
@@ -287,10 +284,7 @@ test_that("Long pipeline supports the last-value summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -337,10 +331,7 @@ test_that("Long pipeline supports the mean-value summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = list(
-      po("imputemean"),
-      po("scale")
-    ),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -390,7 +381,7 @@ test_that("Long pipeline supports functional PCA as a summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = list(po("imputemean"), po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
 

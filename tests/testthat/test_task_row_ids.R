@@ -61,7 +61,7 @@ subset_row_id_case = function(task, long) {
 test_that("Long summary and FPCA PipeOps preserve nonconsecutive task row IDs", {
   dat = make_row_id_regression_case()
   sub = subset_row_id_case(dat$task_long, dat$long)
-  ops = list(
+  operators = list(
     po("last_value_long", feature_cols = "marker", min_points = 2L),
     po("mean_value_long", feature_cols = "marker", min_points = 2L),
     po("random_effect_long", feature_cols = "marker", min_points = 2L),
@@ -75,7 +75,7 @@ test_that("Long summary and FPCA PipeOps preserve nonconsecutive task row IDs", 
     )
   )
 
-  for (op in ops) {
+  for (op in operators) {
     result = suppressWarnings(op$train(list(sub$task, sub$long))[[1L]])
     expect_identical(result$row_ids, sub$row_ids, info = op$id)
   }
@@ -84,7 +84,7 @@ test_that("Long summary and FPCA PipeOps preserve nonconsecutive task row IDs", 
 test_that("TFD summary and FPCA PipeOps preserve nonconsecutive task row IDs", {
   dat = make_row_id_regression_case()
   sub = subset_row_id_case(dat$task_tfd, dat$long)
-  ops = list(
+  operators = list(
     po("last_value_tfd", min_points = 2L),
     po("mean_value_tfd", min_points = 2L),
     po("random_effect_tfd", min_points = 2L),
@@ -97,7 +97,7 @@ test_that("TFD summary and FPCA PipeOps preserve nonconsecutive task row IDs", {
     )
   )
 
-  for (op in ops) {
+  for (op in operators) {
     result = suppressWarnings(op$train(list(sub$task))[[1L]])
     expect_identical(result$row_ids, sub$row_ids, info = op$id)
   }
@@ -152,7 +152,7 @@ test_that("Landmark pipelines return predictions with requested task row IDs", {
     summary_op = po("last_value_long", feature_cols = "marker"),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   pipeline_tfd = pipeline_landmark_surv_tfd(
@@ -161,7 +161,7 @@ test_that("Landmark pipelines return predictions with requested task row IDs", {
     summary_op = po("last_value_tfd"),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = list(po("scale")),
+    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
 

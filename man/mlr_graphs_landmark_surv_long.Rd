@@ -16,7 +16,7 @@ pipeline_landmark_surv_long(
   cohort_action = "error",
   long_features = NULL,
   summary_op = NULL,
-  ops = list(),
+  ops = NULL,
   graph_learner = FALSE
 )
 }
@@ -49,8 +49,9 @@ numeric columns other than ID and time are detected automatically.}
 \item{summary_op}{Optional PipeOp with task and long inputs and one Task
 output. NULL disables longitudinal summarization. Default is NULL.}
 
-\item{ops}{List of optional task-to-task PipeOps applied after landmarking
-or summary_op. Default is list().}
+\item{ops}{Optional task-to-task Graph composed with \verb{\%>>\%}. It must
+have one Task input and one Task output. If NULL, no extra operators are
+applied. Default is NULL.}
 
 \item{graph_learner}{If TRUE, return a GraphLearner; otherwise return a
 Graph. Default is FALSE.}
@@ -126,7 +127,7 @@ pipeline = pipeline_landmark_surv_long(
   summary_op = po("random_effect_long", feature_cols = "marker"),
   min_points = 3L,
   drop_empty = TRUE,
-  ops = list(po("scale")),
+  ops = po("imputemean") \%>>\% po("scale"),
   graph_learner = TRUE
 )
 split = partition(task, ratio = 0.8)
