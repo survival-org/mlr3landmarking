@@ -202,20 +202,12 @@ PipeOpLastValueTFD = R6::R6Class(
         )]
       }
 
-      backend = mlr3::as_data_backend(dt)
-      new_task = mlr3proba::TaskSurv$new(
-        id = task$id,
-        backend = backend,
-        time = task$target_names[1L],
-        event = task$target_names[2L]
+      new_feature_names = paste0(st$fun_cols, "_last_value")
+      .update_task_preserving_row_ids(
+        task,
+        dt[, ..new_feature_names],
+        drop_features = st$fun_cols
       )
-      new_task$col_roles$group = st$id_col
-      new_task$col_roles$feature = setdiff(
-        new_task$col_roles$feature,
-        st$id_col
-      )
-
-      new_task
     },
 
     .get_id_col = function(task) {

@@ -148,6 +148,7 @@ PipeOpLandmark = R6::R6Class(
       if (!process_tfd) {
         keep_cols = unique(c(idcol, task$feature_names, task$target_names))
         dt = data.table::as.data.table(task$data(cols = keep_cols))
+        row_ids = task$row_ids
         
         time_name = task$target_names[1L]
         event_name = task$target_names[2L]
@@ -159,6 +160,7 @@ PipeOpLandmark = R6::R6Class(
           cohort_action, lm_t, ids_not_at_risk = ids_not_at_risk
         )
         dt = dt[at_risk]
+        row_ids = row_ids[at_risk]
         if (nrow(dt) == 0L) {
           stop(
             "No subjects remain at risk at the landmark time. Excluded IDs: ",
@@ -169,16 +171,11 @@ PipeOpLandmark = R6::R6Class(
         
         dt[, (time_name) := get(time_name) - lm_t]
         
-        backend = mlr3::as_data_backend(dt)
-        new_task = mlr3proba::TaskSurv$new(
-          id = task$id,
-          backend = backend,
-          time = time_name,
-          event = event_name
+        new_task = .update_task_preserving_row_ids(
+          task,
+          dt[, ..time_name],
+          row_ids = row_ids
         )
-        new_task$col_roles$group = idcol
-        new_task$col_roles$feature =
-          setdiff(new_task$col_roles$feature, idcol)
         
         return(new_task)
       }
@@ -190,6 +187,7 @@ PipeOpLandmark = R6::R6Class(
       # Include the group ID, targets, and features needed to rebuild the task.
       keep_cols = unique(c(idcol, task$feature_names, task$target_names))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
+      row_ids = task$row_ids
 
       time_name  = task$target_names[1L]
       event_name = task$target_names[2L]
@@ -209,6 +207,7 @@ PipeOpLandmark = R6::R6Class(
         )
       }
       dt = dt[at_risk]
+      row_ids = row_ids[at_risk]
 
       ids_keep_fun = as.character(dt[[idcol]])
       ids_at_risk = ids_keep_fun
@@ -260,7 +259,9 @@ PipeOpLandmark = R6::R6Class(
 
       # When requested, retain only subjects meeting min_points for every TFD feature.
       if (drop_empty) {
-        dt = dt[as.character(get(idcol)) %in% ids_keep_fun]
+        keep = as.character(dt[[idcol]]) %in% ids_keep_fun
+        dt = dt[keep]
+        row_ids = row_ids[keep]
         if (nrow(dt) == 0L) {
           stop(
             "No subjects meet min_points for every functional feature. Excluded IDs: ",
@@ -312,15 +313,12 @@ PipeOpLandmark = R6::R6Class(
       dt[, (time_name) := get(time_name) - lm_t]
 
       
-      backend = mlr3::as_data_backend(dt)
-      new_task = mlr3proba::TaskSurv$new(
-        id      = task$id,
-        backend = backend,
-        time    = time_name,
-        event   = event_name
+      update_cols = c(fun_cols, time_name)
+      new_task = .update_task_preserving_row_ids(
+        task,
+        dt[, ..update_cols],
+        row_ids = row_ids
       )
-      new_task$col_roles$group   = idcol
-      new_task$col_roles$feature = setdiff(new_task$col_roles$feature, idcol)
 
       new_task
     },

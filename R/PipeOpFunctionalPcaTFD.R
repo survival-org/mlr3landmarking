@@ -257,16 +257,12 @@ PipeOpFunctionalPcaTFD = R6::R6Class(
       ))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
       dt = dt[rows]
-      backend = mlr3::as_data_backend(dt)
-      out = mlr3proba::TaskSurv$new(
-        id = task$id,
-        backend = backend,
-        time = task$target_names[1L],
-        event = task$target_names[2L]
+      .update_task_preserving_row_ids(
+        task,
+        dt[, feature, with = FALSE],
+        row_ids = task$row_ids[rows],
+        drop_features = setdiff(fun_cols, feature)
       )
-      out$col_roles$group = id_col
-      out$col_roles$feature = setdiff(out$col_roles$feature, id_col)
-      out
     },
 
     .check_grid = function(grid) {
@@ -307,17 +303,11 @@ PipeOpFunctionalPcaTFD = R6::R6Class(
         }
       }
 
-      if (is.factor(id_orig)) dt[, (id_col) := factor(get(id_col), levels = levels(id_orig))]
-      backend = mlr3::as_data_backend(dt)
-      out = mlr3proba::TaskSurv$new(
-        id = task$id,
-        backend = backend,
-        time = task$target_names[1L],
-        event = task$target_names[2L]
+      .update_task_preserving_row_ids(
+        task,
+        dt[, ..pc_cols],
+        drop_features = fun_cols
       )
-      out$col_roles$group = id_col
-      out$col_roles$feature = setdiff(out$col_roles$feature, id_col)
-      out
     },
 
     .get_id_col = function(task) {

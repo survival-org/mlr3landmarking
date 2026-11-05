@@ -175,7 +175,7 @@ PipeOpFunctionalPcaLong = R6::R6Class(
         fpca = fpca,
         pc_cols = pc_cols
       )
-      list(private$.assemble(task, fitted, pc_cols, id_col))
+      list(private$.assemble(task, fitted, pc_cols, id_col, features))
     },
 
     .predict = function(inputs) {
@@ -192,7 +192,7 @@ PipeOpFunctionalPcaLong = R6::R6Class(
       prep = private$.prepare(task, long, st$id_col, st$feature_cols, pv)
       fit_task = private$.make_tfd_task(task, prep, st$id_col, st$feature_cols)
       fitted = st$fpca$predict(list(fit_task))[[1L]]
-      list(private$.assemble(task, fitted, st$pc_cols, st$id_col))
+      list(private$.assemble(task, fitted, st$pc_cols, st$id_col, st$feature_cols))
     },
 
     .prepare = function(task, long, id_col, features, pv) {
@@ -230,23 +230,13 @@ PipeOpFunctionalPcaLong = R6::R6Class(
         dt[[nm]] = curve
       }
 
-      backend = mlr3::as_data_backend(dt)
-      out = mlr3proba::TaskSurv$new(
-        id = task$id,
-        backend = backend,
-        time = task$target_names[1L],
-        event = task$target_names[2L]
-      )
-      out$col_roles$group = id_col
-      out$col_roles$feature = setdiff(out$col_roles$feature, id_col)
-      out
+      .update_task_preserving_row_ids(task, dt[, ..features])
     },
 
-    .assemble = function(task, scores, pc_cols, id_col) {
+    .assemble = function(task, scores, pc_cols, id_col, fun_cols) {
       keep_cols = unique(c(id_col, task$feature_names, task$target_names))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
-      id_orig = dt[[id_col]]
-      ids = as.character(id_orig)
+      ids = as.character(dt[[id_col]])
 
       if (is.null(scores)) {
         for (nm in pc_cols) dt[[nm]] = NA_real_
@@ -256,17 +246,11 @@ PipeOpFunctionalPcaLong = R6::R6Class(
         for (nm in pc_cols) dt[[nm]] = score_data[[nm]][match(ids, score_ids)]
       }
 
-      if (is.factor(id_orig)) dt[, (id_col) := factor(get(id_col), levels = levels(id_orig))]
-      backend = mlr3::as_data_backend(dt)
-      out = mlr3proba::TaskSurv$new(
-        id = task$id,
-        backend = backend,
-        time = task$target_names[1L],
-        event = task$target_names[2L]
+      .update_task_preserving_row_ids(
+        task,
+        dt[, ..pc_cols],
+        drop_features = fun_cols
       )
-      out$col_roles$group = id_col
-      out$col_roles$feature = setdiff(out$col_roles$feature, id_col)
-      out
     },
 
     .get_feature_cols = function(long, pv) {

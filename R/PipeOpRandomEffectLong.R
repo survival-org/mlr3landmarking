@@ -291,19 +291,8 @@ PipeOpRandomEffectLong = R6::R6Class(
     .finalize_task = function(task, dt_re, dt_keep, id_col, id_orig) {
       dt_new = dt_re[dt_keep, on = id_col]
       stopifnot(nrow(dt_new) == nrow(dt_keep))
-      if (is.factor(id_orig)) {
-        dt_new[, (id_col) := factor(get(id_col), levels = levels(id_orig))]
-      }
-      backend = mlr3::as_data_backend(dt_new)
-      new_task = mlr3proba::TaskSurv$new(
-        id      = task$id,
-        backend = backend,
-        time    = task$target_names[1L],
-        event   = task$target_names[2L]
-      )
-      new_task$col_roles$group   = id_col
-      new_task$col_roles$feature = setdiff(new_task$col_roles$feature, id_col)
-      new_task
+      new_cols = setdiff(names(dt_new), task$backend$colnames)
+      .update_task_preserving_row_ids(task, dt_new[, ..new_cols])
     },
 
     .get_id_col = function(task) {

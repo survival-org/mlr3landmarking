@@ -183,6 +183,7 @@ PipeOpLandmarkLong = R6::R6Class(
     .apply_landmark = function(task, idcol, long_full, long_feats, pv) {
       keep_cols = unique(c(idcol, task$feature_names, task$target_names))
       dt = data.table::as.data.table(task$data(cols = keep_cols))
+      row_ids = task$row_ids
       time_name  = task$target_names[1L]
       event_name = task$target_names[2L]
 
@@ -201,6 +202,7 @@ PipeOpLandmarkLong = R6::R6Class(
         )
       }
       dt = dt[at_risk]
+      row_ids = row_ids[at_risk]
 
       ord_ids = as.character(dt[[idcol]])
 
@@ -248,23 +250,20 @@ PipeOpLandmarkLong = R6::R6Class(
             call. = FALSE
           )
         }
-        dt = dt[as.character(get(idcol)) %in% ids_keep]
+        keep = as.character(dt[[idcol]]) %in% ids_keep
+        dt = dt[keep]
+        row_ids = row_ids[keep]
         L  = L[get(pv$long_id_col) %in% ids_keep]
       }
 
       # Express remaining follow-up relative to the landmark.
       dt[, (time_name) := get(time_name) - pv$landmark_time]
 
-      # Recreate TaskSurv with the rebased target and updated backend.
-      backend = mlr3::as_data_backend(dt)
-      task_out = mlr3proba::TaskSurv$new(
-        id      = task$id,
-        backend = backend,
-        time    = time_name,
-        event   = event_name
+      task_out = .update_task_preserving_row_ids(
+        task,
+        dt[, ..time_name],
+        row_ids = row_ids
       )
-      task_out$col_roles$group   = idcol
-      task_out$col_roles$feature = setdiff(task_out$col_roles$feature, idcol)
 
       # Mark the second output as Long for downstream PipeOp channel checks.
       cols = c(pv$long_id_col, pv$long_time_col, long_feats)

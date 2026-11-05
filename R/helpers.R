@@ -1,5 +1,29 @@
 # General Helper Functions
 
+.update_task_preserving_row_ids = function(task, data, row_ids = task$row_ids,
+                                            drop_features = character()) {
+  data = data.table::as.data.table(data.table::copy(data))
+  if (nrow(data) != length(row_ids)) {
+    stop("The number of update rows must match the supplied task row IDs.", call. = FALSE)
+  }
+
+  task_out = task$clone(deep = TRUE)
+  task_out$filter(row_ids)
+
+  drop_features = intersect(drop_features, task_out$feature_names)
+  if (length(drop_features)) {
+    task_out$select(setdiff(task_out$feature_names, drop_features))
+  }
+
+  primary_key = task_out$backend$primary_key
+  if (primary_key %in% names(data)) {
+    stop(sprintf("Update data must not contain the task primary key '%s'.", primary_key), call. = FALSE)
+  }
+  data[[primary_key]] = row_ids
+  task_out$cbind(data)
+  task_out
+}
+
 ## create GraphLearner
 create_grlrn = function(gr, graph_learner = FALSE) {
   if (graph_learner) {

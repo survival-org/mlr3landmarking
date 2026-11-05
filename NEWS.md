@@ -24,3 +24,15 @@
   `cohort_action = "error"` and report the IDs excluded by risk-set or
   `min_points` requirements. Set `cohort_action = "filter"` to filter within
   the pipeline with a warning.
+
+* Preserved original task row IDs when landmarking, summary, and FPCA PipeOps
+  update or filter tasks, so pipeline predictions can be matched to their
+  input task rows.
+* Deep-cloned fitted FPCA and interpolation PipeOps stored inside the
+  functional-PCA operators, preventing cloned trained operators from sharing
+  mutable fitted state.
+* Made prediction-time cohort exclusions explicit. With
+  `cohort_action = "error"`, exclusions report the affected subject IDs; with
+  `cohort_action = "filter"`, a warning reports that predictions omit subjects.
+  Use `prepare_landmark_cohort()` before resampling or benchmarking to define
+  the cohort consistently.
