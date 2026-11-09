@@ -1,14 +1,19 @@
 # mlr3landmarking
 
-Landmarking and random-effect pipeline operators for the
+Landmarking and longitudinal-summary pipeline operators for the
 [mlr3proba](https://github.com/mlr-org/mlr3proba) survival ecosystem.
 
-The package provides `mlr3pipelines` operators for landmark-based survival
-prediction. At a chosen landmark time, subjects who are still at risk are
-retained and their remaining follow-up time is rebased. A longitudinal summary
-is optional: random effects are one available way to summarize measurements
-observed up to the landmark.
+The package provides `mlr3pipelines` operators and pipeline constructors for
+landmark-based survival prediction. It supports optional summaries of
+longitudinal data as random effects, mean values, last values, or functional
+principal component scores, followed by a survival learner and optional
+task-to-task PipeOps.
 
+At a chosen landmark time, subjects must be under observation and event-free.
+The default `cohort_action = "error"` reports subjects who would be excluded;
+use `prepare_landmark_cohort()` before resampling to define the cohort first,
+or set `cohort_action = "filter"` to filter within the pipeline with a warning.
+Remaining survival times are rebased to the landmark time.
 ## Pipeline operators
 
 | Dictionary key | Class | Input and purpose |

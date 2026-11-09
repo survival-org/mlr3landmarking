@@ -9,10 +9,10 @@ Authors@R: c(
            comment = c(ORCID = "0000-0001-5628-8611"))
   )
 Description: Extends the 'mlr3proba' survival ecosystem with landmarking
-    PipeOps and pipeline constructors for dynamic prediction. Supports
-    optional summarization of longitudinal tables or functional data,
-    including random effects, and additional PipeOps before fitting a
-    survival learner.
+    PipeOps and pipeline constructors for dynamic prediction. Supports optional
+    summaries of longitudinal data, including random effects, mean values,
+    last values, and functional principal component scores, as well as
+    additional task-to-task PipeOps before fitting a survival learner.
 License: LGPL-3
 URL: https://github.com/survival-org/mlr3landmarking
 BugReports: https://github.com/survival-org/mlr3landmarking/issues
