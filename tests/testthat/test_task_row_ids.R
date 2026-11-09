@@ -145,23 +145,25 @@ test_that("Landmark pipelines return predictions with requested task row IDs", {
   test_ids = seq(31L, 39L, by = 2L)
 
   pipeline_long = pipeline_landmark_surv_long(
-    learner = lrn("surv.kaplan"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.kaplan")
+    ),
     long = dat$long,
     landmark_time = 2,
     long_features = "marker",
     summary_op = po("last_value_long", feature_cols = "marker"),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   pipeline_tfd = pipeline_landmark_surv_tfd(
-    learner = lrn("surv.kaplan"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.kaplan")
+    ),
     landmark_time = 2,
     summary_op = po("last_value_tfd"),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
 

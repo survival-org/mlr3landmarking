@@ -16,7 +16,6 @@ pipeline_landmark_surv_long(
   cohort_action = "error",
   long_features = NULL,
   summary_op = NULL,
-  ops = NULL,
   graph_learner = FALSE
 )
 }
@@ -49,10 +48,6 @@ numeric columns other than ID and time are detected automatically.}
 \item{summary_op}{Optional PipeOp with task and long inputs and one Task
 output. NULL disables longitudinal summarization. Default is NULL.}
 
-\item{ops}{Optional task-to-task Graph composed with \verb{\%>>\%}. It must
-have one Task input and one Task output. If NULL, no extra operators are
-applied. Default is NULL.}
-
 \item{graph_learner}{If TRUE, return a GraphLearner; otherwise return a
 Graph. Default is FALSE.}
 }
@@ -84,10 +79,6 @@ subjects at risk and, when \code{drop_empty = TRUE}, subjects meeting
 \code{cohort_action = "filter"} to filter subjects inside the pipeline with
 a warning. If summary_op has a min_points parameter, the pipeline sets it
 to min_points.
-
-Every operator in ops must accept one Task on input and return one Task on
-output. These operators run in order after summary_op, or directly after
-landmarking when summary_op is NULL.
 }
 \examples{
 library(mlr3)
@@ -120,14 +111,15 @@ long[, marker := 2 + 0.1 * fuptime + person_intercept[id] +
   person_slope[id] * fuptime + rnorm(.N, sd = 0.2)]
 
 pipeline = pipeline_landmark_surv_long(
-  learner = lrn("surv.coxph"),
+  learner = mlr3::as_learner(
+    po("imputemean") \%>>\% po("scale") \%>>\% lrn("surv.coxph")
+  ),
   long = long,
   landmark_time = 2,
   long_features = "marker",
   summary_op = po("random_effect_long", feature_cols = "marker"),
   min_points = 3L,
   drop_empty = TRUE,
-  ops = po("imputemean") \%>>\% po("scale"),
   graph_learner = TRUE
 )
 split = partition(task, ratio = 0.8)

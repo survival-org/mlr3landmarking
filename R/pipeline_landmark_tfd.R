@@ -29,10 +29,6 @@
 #' a warning. If summary_op has a min_points parameter, the pipeline sets it
 #' to min_points.
 #'
-#' Every operator in ops must accept one Task on input and return one Task on
-#' output. These operators run in order after summary_op, or after TFD-feature
-#' removal when summary_op is NULL.
-#'
 #' @param learner Survival learner supporting task type surv.
 #' @param landmark_time Non-negative landmark time. Default is 0.
 #' @param summary_op Optional task-to-task PipeOp applied after landmarking.
@@ -47,9 +43,6 @@
 #' @param cohort_action Action when landmarking would exclude subjects.
 #' \code{"error"} stops and reports the affected IDs. \code{"filter"} filters
 #' them and warns. Default is \code{"error"}.
-#' @param ops Optional task-to-task Graph composed with `%>>%`. It must
-#' have one Task input and one Task output. If NULL, no extra operators are
-#' applied. Default is NULL.
 #' @param graph_learner If TRUE, return a GraphLearner; otherwise return a
 #' Graph. Default is FALSE.
 #'
@@ -88,12 +81,13 @@
 #' task$col_roles$group = "id"
 #'
 #' pipeline = pipeline_landmark_surv_tfd(
-#'   learner = lrn("surv.coxph"),
+#'   learner = mlr3::as_learner(
+#'     po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+#'   ),
 #'   landmark_time = 2,
 #'   summary_op = po("random_effect_tfd", min_points = 3L),
 #'   min_points = 3L,
 #'   drop_empty = TRUE,
-#'   ops = po("imputemean") %>>% po("scale"),
 #'   graph_learner = TRUE
 #' )
 #' split = partition(task, ratio = 0.8)
@@ -109,7 +103,6 @@ pipeline_landmark_surv_tfd = function(
     drop_empty    = TRUE,
     min_points = 1L,
     cohort_action = "error",
-    ops = NULL,
     graph_learner = FALSE
 ){
   assert_learner(learner, task_type = "surv")
@@ -160,11 +153,6 @@ pipeline_landmark_surv_tfd = function(
   }
   
   
-  if (!is.null(ops)) {
-    .assert_task_to_task_graph(ops)
-    gr = mlr3pipelines::`%>>%`(gr, ops)
-  }
-
   gr = mlr3pipelines::`%>>%`(gr, po_lr)
   create_grlrn(gr, graph_learner)
 }

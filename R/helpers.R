@@ -261,26 +261,3 @@ prepare_landmark_cohort = function(task, pipeline) {
   task_cohort
 }
 
-.assert_task_to_task_graph = function(graph) {
-  checkmate::assert_r6(graph, classes = "Graph")
-
-  input = graph$input
-  output = graph$output
-  valid_input =
-    nrow(input) == 1L &&
-    input$train[[1L]] == "Task" &&
-    input$predict[[1L]] == "Task"
-  valid_output =
-    nrow(output) == 1L &&
-    output$train[[1L]] == "Task" &&
-    output$predict[[1L]] == "Task"
-
-  if (!valid_input || !valid_output) {
-    stop(
-      "The optional `ops` graph must have exactly one Task input and one Task output.",
-      call. = FALSE
-    )
-  }
-
-  invisible(graph)
-}

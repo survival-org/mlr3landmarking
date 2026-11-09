@@ -6,8 +6,8 @@ Landmarking and longitudinal-summary pipeline operators for the
 The package provides `mlr3pipelines` operators and pipeline constructors for
 landmark-based survival prediction. It supports optional summaries of
 longitudinal data as random effects, mean values, last values, or functional
-principal component scores, followed by a survival learner and optional
-task-to-task PipeOps.
+principal component scores, followed by a survival learner. Optional preprocessing PipeOps can be composed with the survival learner
+using `%>>%` and `as_learner()`.
 
 At a chosen landmark time, subjects must be under observation and event-free.
 The default `cohort_action = "error"` reports subjects who would be excluded;
@@ -34,10 +34,11 @@ Remaining survival times are rebased to the landmark time.
 - `pipeline_landmark_surv_tfd()` uses functional data stored in the task.
 - `pipeline_landmark_surv_long()` uses a separate longitudinal table.
 
-Both constructors allow an optional `summary_op` and optional task-to-task
-PipeOps through `ops`. Set `graph_learner = TRUE` to return a trainable
-GraphLearner. By default, `cohort_action = "error"` makes the landmark operator
-stop and list the subject IDs that would be removed. Set
+Both constructors allow an optional `summary_op`. Set `graph_learner = TRUE`
+to return a trainable GraphLearner. To add preprocessing steps, compose them
+with the survival learner and pass the resulting GraphLearner as `learner`.
+By default, `cohort_action = "error"` makes the landmark operator stop and
+list the subject IDs that would be removed. Set
 `cohort_action = "filter"` to retain those subjects' existing filtering
 behavior with a warning.
 
@@ -45,7 +46,9 @@ For resampling or benchmarking, prepare the landmark cohort before splitting:
 
 ```r
 pipeline = pipeline_landmark_surv_long(
-  learner = lrn("surv.coxph"),
+  learner = as_learner(
+    po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+  ),
   long = long,
   landmark_time = 2,
   long_features = "marker",
@@ -84,9 +87,9 @@ The summary operators process each longitudinal feature separately.
 `min_points` specifies the minimum number of valid measurements required for a
 subject and feature. With `drop_empty = TRUE`, subjects that do not meet this
 requirement are excluded from the prepared cohort. With `drop_empty = FALSE`,
-they remain and affected summary features can be `NA`; an imputation PipeOp can
-be placed in `ops` to handle those values. If `summary_op = NULL`, no
-longitudinal summary is computed: TFD features are removed, and the separate
+they remain and affected summary features can be `NA`; an imputation PipeOp
+can be composed before the survival learner with `%>>%`. If `summary_op = NULL`,
+no longitudinal summary is computed: TFD features are removed, and the separate
 Long table is not used. `prepare_landmark_cohort()` applies the configured
 eligibility rules without rebasing follow-up times or transforming trajectories.
 

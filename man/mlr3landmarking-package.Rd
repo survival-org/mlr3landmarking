@@ -6,7 +6,7 @@
 \alias{mlr3landmarking-package}
 \title{mlr3landmarking: Landmarking and Random-Effect Pipeline Operators for 'mlr3proba'}
 \description{
-Extends the 'mlr3proba' survival ecosystem with landmarking PipeOps and pipeline constructors for dynamic prediction. Supports optional summaries of longitudinal data, including random effects, mean values, last values, and functional principal component scores, as well as additional task-to-task PipeOps before fitting a survival learner.
+Extends the 'mlr3proba' survival ecosystem with landmarking PipeOps and pipeline constructors for dynamic prediction. Supports optional summaries of longitudinal data, including random effects, mean values, last values, and functional principal component scores. Additional preprocessing PipeOps can be composed with the survival learner.
 }
 \seealso{
 Useful links:

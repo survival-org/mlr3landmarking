@@ -1,5 +1,9 @@
 # mlr3landmarking (development version)
 
+* Removed the `ops` argument from both pipeline constructors. Compose optional
+  preprocessing PipeOps with the survival learner using `%>>%` and pass the
+  resulting GraphLearner through `learner`.
+
 * Ported the landmarking and random-effect `PipeOp`s and the combined pipeline
   from Rudolf Schwaab's `mlr3proba` fork into a standalone add-on package, with
   the original commit history preserved.

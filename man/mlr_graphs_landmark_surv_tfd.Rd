@@ -12,7 +12,6 @@ pipeline_landmark_surv_tfd(
   drop_empty = TRUE,
   min_points = 1L,
   cohort_action = "error",
-  ops = NULL,
   graph_learner = FALSE
 )
 }
@@ -36,10 +35,6 @@ Default is 1.}
 \item{cohort_action}{Action when landmarking would exclude subjects.
 \code{"error"} stops and reports the affected IDs. \code{"filter"} filters
 them and warns. Default is \code{"error"}.}
-
-\item{ops}{Optional task-to-task Graph composed with \verb{\%>>\%}. It must
-have one Task input and one Task output. If NULL, no extra operators are
-applied. Default is NULL.}
 
 \item{graph_learner}{If TRUE, return a GraphLearner; otherwise return a
 Graph. Default is FALSE.}
@@ -70,10 +65,6 @@ subjects at risk and, when \code{drop_empty = TRUE}, subjects meeting
 \code{cohort_action = "filter"} to filter subjects inside the pipeline with
 a warning. If summary_op has a min_points parameter, the pipeline sets it
 to min_points.
-
-Every operator in ops must accept one Task on input and return one Task on
-output. These operators run in order after summary_op, or after TFD-feature
-removal when summary_op is NULL.
 }
 \examples{
 library(mlr3)
@@ -108,12 +99,13 @@ task = TaskSurv$new("toy_pipeline_tfd", task_data,
 task$col_roles$group = "id"
 
 pipeline = pipeline_landmark_surv_tfd(
-  learner = lrn("surv.coxph"),
+  learner = mlr3::as_learner(
+    po("imputemean") \%>>\% po("scale") \%>>\% lrn("surv.coxph")
+  ),
   landmark_time = 2,
   summary_op = po("random_effect_tfd", min_points = 3L),
   min_points = 3L,
   drop_empty = TRUE,
-  ops = po("imputemean") \%>>\% po("scale"),
   graph_learner = TRUE
 )
 split = partition(task, ratio = 0.8)

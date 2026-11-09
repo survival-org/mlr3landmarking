@@ -65,13 +65,14 @@ test_that("Long pipeline without a summary operator needs no long table", {
   test_rows = 49:60
   
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = NULL,
     landmark_time = 2,
     cohort_action = "filter",
     summary_op = NULL,
     drop_empty = TRUE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -103,7 +104,9 @@ test_that("Long pipeline with random effects and imputation trains and predicts"
   test_rows = 49:60
   
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -118,7 +121,6 @@ test_that("Long pipeline with random effects and imputation trains and predicts"
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -150,7 +152,9 @@ test_that("Long pipeline with drop_empty TRUE removes subjects below min_points"
   test_rows = 49:60
   
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -165,7 +169,6 @@ test_that("Long pipeline with drop_empty TRUE removes subjects below min_points"
     ),
     min_points = 2L,
     drop_empty = TRUE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -191,7 +194,9 @@ test_that("Long pipeline with drop_empty TRUE removes subjects below min_points"
 
 test_that("Long pipeline returns a Graph when graph_learner is FALSE", {
   graph = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = NULL,
     landmark_time = 2,
     cohort_action = "filter",
@@ -207,7 +212,9 @@ test_that("Long pipeline passes min_points to the summary operator", {
   dat = make_pipeline_long_task()
   
   graph = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -233,7 +240,9 @@ test_that("Long pipeline rejects a summary operator with incompatible channels",
   
   expect_error(
     pipeline_landmark_surv_long(
-      learner = lrn("surv.coxph"),
+      learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
       long = dat$long,
       landmark_time = 2,
       summary_op = po("random_effect_tfd")
@@ -243,25 +252,6 @@ test_that("Long pipeline rejects a summary operator with incompatible channels",
 })
 
 
-test_that("Long pipeline rejects an incompatible optional task graph", {
-  dat = make_pipeline_long_task()
-  
-  expect_error(
-    pipeline_landmark_surv_long(
-      learner = lrn("surv.coxph"),
-      long = dat$long,
-      landmark_time = 2,
-      long_features = dat$features,
-      summary_op = po(
-        "random_effect_long",
-        feature_cols = dat$features
-      ),
-      ops = po("random_effect_long") %>>% po("scale")
-    ),
-    "must have exactly one Task input and one Task output"
-  )
-})
-
 
 test_that("Long pipeline supports the last-value summary operator", {
   dat = make_pipeline_long_task()
@@ -269,7 +259,9 @@ test_that("Long pipeline supports the last-value summary operator", {
   test_rows = 49:60
   
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -284,7 +276,6 @@ test_that("Long pipeline supports the last-value summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -316,7 +307,9 @@ test_that("Long pipeline supports the mean-value summary operator", {
   test_rows = 49:60
   
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -331,7 +324,6 @@ test_that("Long pipeline supports the mean-value summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
   
@@ -362,7 +354,9 @@ test_that("Long pipeline supports functional PCA as a summary operator", {
   test_rows = 49:60
 
   pipeline = pipeline_landmark_surv_long(
-    learner = lrn("surv.coxph"),
+    learner = as_learner(
+      po("imputemean") %>>% po("scale") %>>% lrn("surv.coxph")
+    ),
     long = dat$long,
     landmark_time = 2,
     cohort_action = "filter",
@@ -381,7 +375,6 @@ test_that("Long pipeline supports functional PCA as a summary operator", {
     ),
     min_points = 2L,
     drop_empty = FALSE,
-    ops = po("imputemean") %>>% po("scale"),
     graph_learner = TRUE
   )
 
