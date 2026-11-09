@@ -64,6 +64,37 @@ pipeline$train(task_cohort, row_ids = split$train)
 prediction = pipeline$predict(task_cohort, row_ids = split$test)
 ```
 
+## Convert Long data to TFD columns
+
+`long_to_tfd_data()` converts selected numeric measurements from a Long table
+into irregular TFD feature columns and adds them to a copy of the baseline
+table. It preserves all baseline rows in their original order, including
+subjects without valid measurements for a selected feature. It returns a
+data.table; create the `TaskSurv` explicitly afterwards:
+
+```r
+task_data = long_to_tfd_data(
+  baseline = baseline,
+  long = long,
+  long_time_col = "fuptime",
+  features = c("marker_a", "marker_b")
+)
+
+task = TaskSurv$new(
+  id = "survival_tfd",
+  backend = task_data,
+  time = "time",
+  event = "event"
+)
+task$col_roles$group = "id"
+task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+```
+
+If `features = NULL`, numeric Long columns other than the ID and measurement
+time columns are selected automatically. Missing or non-finite measurements
+are omitted from the curves. See `?long_to_tfd_data` for all arguments and
+validation rules.
+
 ## Summary methods and measurement requirements
 
 The following summary methods are available for both supported data formats:

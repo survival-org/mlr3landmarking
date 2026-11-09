@@ -45,6 +45,7 @@ Config/roxygen2/version: 8.1.0
 Collate:
     'aaa.R'
     'helpers.R'
+    'long_to_tfd_data.R'
     'PipeOPLandmarkTFD.R'
     'PipeOPLandmarkLong.R'
     'PipeOpRandomEffectTFD.R'

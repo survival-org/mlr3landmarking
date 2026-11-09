@@ -1,5 +1,9 @@
 # mlr3landmarking (development version)
 
+* Added `long_to_tfd_data()` to convert longitudinal measurements into
+  TFD columns while preserving the baseline rows and their order. The
+  function returns a data.table; callers create the task explicitly.
+
 * Removed the `ops` argument from both pipeline constructors. Compose optional
   preprocessing PipeOps with the survival learner using `%>>%` and pass the
   resulting GraphLearner through `learner`.
