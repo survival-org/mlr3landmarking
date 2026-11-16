@@ -110,7 +110,7 @@ test_that("long landmark cohort errors by default and can be prepared before spl
 })
 
 
-test_that("TFD landmark cohort errors by default and can be prepared before splitting", {
+test_that("TFD landmark cohort preparation applies min_points with a summary operator", {
   dat = make_cohort_test_data()
 
   curves = tf::tfd(
@@ -162,18 +162,20 @@ test_that("TFD landmark cohort errors by default and can be prepared before spli
   pipeline = pipeline_landmark_surv_tfd(
     learner = lrn("surv.coxph"),
     landmark_time = 2,
-    summary_op = NULL,
+    summary_op = po("last_value_tfd"),
+    min_points = 2L,
+    drop_empty = TRUE,
     graph_learner = TRUE
   )
 
   cohort = prepare_landmark_cohort(task, pipeline)
   cohort_ids = as.character(cohort$data(cols = "id")[["id"]])
 
-  expect_equal(cohort_ids, as.character(3:30))
-  expect_equal(cohort$nrow, 28L)
+  expect_equal(cohort_ids, as.character(4:30))
+  expect_equal(cohort$nrow, 27L)
   expect_equal(
     cohort$data(cols = "time")[["time"]],
-    dat$baseline[id %in% 3:30, time]
+    dat$baseline[id %in% 4:30, time]
   )
 
   # The default error action accepts the prepared cohort without filtering.

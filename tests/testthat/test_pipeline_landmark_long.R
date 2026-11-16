@@ -398,3 +398,55 @@ test_that("Long pipeline supports functional PCA as a summary operator", {
   score = prediction$score(msr("surv.cindex"))
   expect_true(is.finite(as.numeric(score[[1L]])))
 })
+test_that("Long pipeline reports cohort exclusions during prediction", {
+  dat = make_pipeline_long_task()
+  train_rows = setdiff(1:45, 7L)
+  test_rows = c(7L, 48L, 49L)
+
+  make_pipeline = function(cohort_action) {
+    pipeline_landmark_surv_long(
+      learner = lrn("surv.coxph"),
+      long = dat$long,
+      landmark_time = 2,
+      long_features = dat$features,
+      min_points = 2L,
+      drop_empty = TRUE,
+      cohort_action = cohort_action,
+      summary_op = po(
+        "last_value_long",
+        feature_cols = dat$features
+      ),
+      graph_learner = TRUE
+    )
+  }
+
+  pipeline_error = make_pipeline("error")
+  pipeline_error$train(dat$task, row_ids = train_rows)
+  error = tryCatch(
+    pipeline_error$predict(dat$task, row_ids = test_rows),
+    error = identity
+  )
+
+  expect_s3_class(error, "error")
+  expect_match(conditionMessage(error), "ids: '7'")
+  expect_match(conditionMessage(error), "feature 'marker_a' ids: '48'")
+
+  pipeline_filter = make_pipeline("filter")
+  pipeline_filter$train(dat$task, row_ids = train_rows)
+  cohort_warning = NULL
+  prediction = withCallingHandlers(
+    pipeline_filter$predict(dat$task, row_ids = test_rows),
+    warning = function(w) {
+      if (inherits(w, "mlr3landmarking_cohort_warning")) {
+        cohort_warning <<- w
+      }
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_s3_class(cohort_warning, "mlr3landmarking_cohort_warning")
+  warning_message = conditionMessage(cohort_warning)
+  expect_match(warning_message, "ids: '7'")
+  expect_match(warning_message, "feature 'marker_a' ids: '48'")
+  expect_identical(prediction$row_ids, 49L)
+})
