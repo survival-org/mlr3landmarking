@@ -1,5 +1,5 @@
 Package: mlr3landmarking
-Title: Landmarking and Random-Effect Pipeline Operators for 'mlr3proba'
+Title: Landmarking Pipelines for Dynamic Survival Prediction for 'mlr3proba'
 Version: 0.0.0.9000
 Authors@R: c(
     person("Leo", "Pitzer", , "leo.pitzer@campus.lmu.de", role = c("aut")),

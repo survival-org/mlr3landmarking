@@ -15,9 +15,8 @@
   `mlr3pipelines` dictionaries, `testthat` setup and `R-CMD-check` on CI.
 * Removed a leftover `browser()` call in `PipeOpRandomEffect$.prep_tables()`
   that aborted `$train()` in non-interactive sessions.
-* Added landmarking pipelines for TFD and separate longitudinal data. Both
-  pipelines support an optional summary operator and optional task-to-task
-  PipeOps before the survival learner.
+* Added landmarking pipelines for TFD and separate longitudinal data,
+  with optional summary operators.
 * Added mean-value, last-value and functional-PCA summary operators for both
   TFD and longitudinal data.
 * Added optional interpolation to the functional-PCA operators, with
@@ -44,6 +43,7 @@
   `cohort_action = "filter"`, a warning reports that predictions omit subjects.
   Use `prepare_landmark_cohort()` before resampling or benchmarking to define
   the cohort consistently.
-* Changed `ops` in the landmark pipeline constructors to accept an optional
-  task-to-task Graph composed with `%>>%`; use `NULL` when no extra
-  operators are needed.
+* An intermediate version allowed the `ops` argument to accept a task-to-task
+  Graph. This interface was later removed; compose additional PipeOps with the 
+  survival learner using `%>>%` and pass the resulting GraphLearner through 
+  `learner`.
