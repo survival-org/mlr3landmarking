@@ -4,6 +4,9 @@
   TFD columns while preserving the baseline rows and their order. The
   function returns a data.table; callers create the task explicitly.
 
+* Require `mlr3fda` 0.8.0 or later so FPCA reuses the interpolation grid
+  determined from the training data during prediction.
+
 * Removed the `ops` argument from both pipeline constructors. Compose optional
   preprocessing PipeOps with the survival learner using `%>>%` and pass the
   resulting GraphLearner through `learner`.
@@ -43,7 +46,3 @@
   `cohort_action = "filter"`, a warning reports that predictions omit subjects.
   Use `prepare_landmark_cohort()` before resampling or benchmarking to define
   the cohort consistently.
-* An intermediate version allowed the `ops` argument to accept a task-to-task
-  Graph. This interface was later removed; compose additional PipeOps with the 
-  survival learner using `%>>%` and pass the resulting GraphLearner through 
-  `learner`.

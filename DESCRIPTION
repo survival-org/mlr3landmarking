@@ -23,7 +23,7 @@ Imports:
     checkmate,
     data.table,
     lme4,
-    mlr3fda,
+    mlr3fda (>= 0.8.0),
     mlr3misc (>= 0.19.0),
     mlr3pipelines (>= 0.7.0),
     mlr3proba (>= 0.8.0),
