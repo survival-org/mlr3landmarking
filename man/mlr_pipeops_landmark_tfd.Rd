@@ -79,7 +79,7 @@ task_data = data.table(
 )
 task_data[["marker"]] = curves
 task = TaskSurv$new("toy_tfd", task_data, time = "time", event = "status")
-task$col_roles$group = "id"
+task$set_col_roles("id", roles = "group")
 
 op = po("landmark_tfd", landmark_time = 2, process_tfd = TRUE,
   min_points = 2L, drop_empty = TRUE)

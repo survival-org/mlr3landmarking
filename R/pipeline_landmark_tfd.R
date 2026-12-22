@@ -78,7 +78,7 @@
 #' task_data[["marker"]] = curves
 #' task = TaskSurv$new("toy_pipeline_tfd", task_data,
 #'   time = "time", event = "status")
-#' task$col_roles$group = "id"
+#' task$set_col_roles("id", roles = "group")
 #'
 #' pipeline = pipeline_landmark_surv_tfd(
 #'   learner = mlr3::as_learner(

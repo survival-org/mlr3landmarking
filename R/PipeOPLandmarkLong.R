@@ -73,7 +73,7 @@
 #'   time = "time",
 #'   event = "status"
 #' )
-#' task$col_roles$group = "id"
+#' task$set_col_roles("id", roles = "group")
 #'
 #' long = data.table(
 #'   id = rep(ids, each = 4),

@@ -52,7 +52,7 @@
 #' task_data[["marker"]] = curves
 #' task = TaskSurv$new("toy_last_value_tfd", task_data,
 #'   time = "time", event = "status")
-#' task$col_roles$group = "id"
+#' task$set_col_roles("id", roles = "group")
 #'
 #' op = po("last_value_tfd", min_points = 2L)
 #' task_with_last_values = op$train(list(task))[[1L]]

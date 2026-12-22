@@ -80,8 +80,7 @@ baseline = data.table(
   baseline_x = rnorm(length(ids))
 )
 task = TaskSurv$new("toy_fpca_long", baseline, time = "time", event = "event")
-task$col_roles$group = "id"
-task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+task$set_col_roles("id", roles = "group")
 class(long) = c("Long", class(long))
 
 fpca = po("functional_pca_long", long_id_col = "id",

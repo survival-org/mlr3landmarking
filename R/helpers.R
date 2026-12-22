@@ -206,7 +206,7 @@ create_grlrn = function(gr, graph_learner = FALSE) {
 #'   time = "time",
 #'   event = "event"
 #' )
-#' task$col_roles$group = "id"
+#' task$set_col_roles("id", roles = "group")
 #' pipeline = pipeline_landmark_surv_tfd(
 #'   learner = lrn("surv.coxph"),
 #'   landmark_time = 2,

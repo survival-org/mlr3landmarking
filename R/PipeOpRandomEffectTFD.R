@@ -59,7 +59,7 @@
 #' )
 #' task_data[["marker"]] = curves
 #' task = TaskSurv$new("toy_re_tfd", task_data, time = "time", event = "status")
-#' task$col_roles$group = "id"
+#' task$set_col_roles("id", roles = "group")
 #'
 #' op = po("random_effect_tfd", min_points = 3L)
 #' task_with_effects = op$train(list(task))[[1L]]

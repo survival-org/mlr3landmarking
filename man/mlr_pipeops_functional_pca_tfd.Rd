@@ -84,8 +84,7 @@ task_data = data.table(
 )
 for (nm in features) task_data[[nm]] = curves[[nm]]
 task = TaskSurv$new("toy_fpca_tfd", task_data, time = "time", event = "event")
-task$col_roles$group = "id"
-task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+task$set_col_roles("id", roles = "group")
 
 fpca = po("functional_pca_tfd", interpol = TRUE,
   grid = "minmax", n_components = 2L)

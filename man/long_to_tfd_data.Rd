@@ -76,8 +76,7 @@ task = TaskSurv$new(
   time = "follow_up",
   event = "event"
 )
-task$col_roles$group = "id"
-task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+task$set_col_roles("id", roles = "group")
 task$feature_names
 
 }

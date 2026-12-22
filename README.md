@@ -86,8 +86,7 @@ task = TaskSurv$new(
   time = "time",
   event = "event"
 )
-task$col_roles$group = "id"
-task$col_roles$feature = setdiff(task$col_roles$feature, "id")
+task$set_col_roles("id", roles = "group")
 ```
 
 If `features = NULL`, numeric Long columns other than the ID and measurement
