@@ -127,6 +127,7 @@ eligibility rules without rebasing follow-up times or transforming trajectories.
 
 ```r
 # install.packages("pak")
+pak::repo_add("https://mlr-org.r-universe.dev")
 pak::pak("survival-org/mlr3landmarking")
 ```
 
